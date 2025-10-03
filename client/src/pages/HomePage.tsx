@@ -13,6 +13,11 @@ export default function HomePage() {
           <h1 className="text-2xl font-bold">ApexRide</h1>
           <div className="flex items-center gap-4">
             <ThemeToggle />
+            <Link href="/login">
+              <Button variant="outline" data-testid="link-login">
+                Login
+              </Button>
+            </Link>
             <Link href="/rider">
               <Button variant="outline" data-testid="link-rider">
                 Rider App

@@ -42,6 +42,7 @@ export const rides = pgTable("rides", {
   status: text("status", { enum: ["requested", "accepted", "pickup", "enroute", "completed", "cancelled"] }).notNull().default("requested"),
   fare: decimal("fare", { precision: 10, scale: 2 }).notNull(),
   distance: decimal("distance", { precision: 6, scale: 2 }).notNull(),
+  paymentMethod: text("payment_method", { enum: ["cash", "card"] }).notNull().default("cash"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
 });

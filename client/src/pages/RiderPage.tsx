@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useLocation } from "wouter";
 import { MapPlaceholder } from "@/components/MapPlaceholder";
 import { RideTypeCard } from "@/components/RideTypeCard";
 import { DriverCard } from "@/components/DriverCard";
 import { RideStatusTimeline } from "@/components/RideStatusTimeline";
+import { PaymentMethodSelector } from "@/components/PaymentMethodSelector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -11,30 +13,133 @@ import sedanImg from "@assets/generated_images/Sedan_car_illustration_8cba038c.p
 import suvImg from "@assets/generated_images/SUV_car_illustration_c791132b.png";
 import luxuryImg from "@assets/generated_images/Luxury_car_illustration_7dc10314.png";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "@/lib/auth";
+import { useWebSocket } from "@/lib/useWebSocket";
+import { createRide, updateRide } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import type { Ride, Driver, User } from "@shared/schema";
 
-type RideStatus = "booking" | "active" | "completed";
+type RideStatus = "booking" | "waiting" | "active" | "completed";
 
 export default function RiderPage() {
+  const [, setLocation] = useLocation();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  
   const [rideStatus, setRideStatus] = useState<RideStatus>("booking");
-  const [selectedRideType, setSelectedRideType] = useState("ApexGo");
+  const [selectedRideType, setSelectedRideType] = useState<"ApexGo" | "ApexXL" | "ApexComfort">("ApexGo");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"cash" | "card">("cash");
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [currentRide, setCurrentRide] = useState<Ride | null>(null);
+  const [assignedDriver, setAssignedDriver] = useState<Driver | null>(null);
+  const [assignedDriverUser, setAssignedDriverUser] = useState<User | null>(null);
+  const [isCreatingRide, setIsCreatingRide] = useState(false);
 
-  const handleRequestRide = () => {
-    console.log("Request ride:", { pickup, dropoff, selectedRideType });
-    setRideStatus("active");
+  const handleWebSocketMessage = useCallback((message: any) => {
+    if (message.type === "ride_accepted" && currentRide && message.ride.id === currentRide.id) {
+      setCurrentRide(message.ride);
+      setAssignedDriver(message.driver);
+      setAssignedDriverUser(message.driverUser);
+      setRideStatus("active");
+      toast({
+        title: "Driver Accepted!",
+        description: `${message.driverUser?.name} is on the way`,
+      });
+    } else if (message.type === "ride_updated" && currentRide && message.ride.id === currentRide.id) {
+      setCurrentRide(message.ride);
+    }
+  }, [currentRide, toast]);
+
+  const { isConnected } = useWebSocket({
+    userId: user?.id,
+    role: "rider",
+    onMessage: handleWebSocketMessage,
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLocation("/login");
+    }
+  }, [isAuthenticated, setLocation]);
+
+  const fareMap = {
+    ApexGo: "45",
+    ApexXL: "65",
+    ApexComfort: "85",
   };
 
-  const handleCompleteRide = () => {
-    console.log("Complete ride");
-    setRideStatus("completed");
+  const handleRequestRide = async () => {
+    if (!user) return;
+    
+    setIsCreatingRide(true);
+    try {
+      const ride = await createRide({
+        riderId: user.id,
+        pickupLocation: pickup,
+        pickupLat: "-33.9249",
+        pickupLng: "18.4241",
+        dropoffLocation: dropoff,
+        dropoffLat: "-33.9356",
+        dropoffLng: "18.8602",
+        vehicleType: selectedRideType,
+        fare: fareMap[selectedRideType],
+        distance: "12.5",
+        paymentMethod: selectedPaymentMethod,
+      });
+      
+      setCurrentRide(ride);
+      setRideStatus("waiting");
+      toast({
+        title: "Ride Requested",
+        description: "Finding a driver nearby...",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create ride",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingRide(false);
+    }
   };
+
+  const handleCompleteRide = async () => {
+    if (!currentRide) return;
+    
+    try {
+      await updateRide(currentRide.id, {
+        status: "completed",
+      });
+      setRideStatus("completed");
+      toast({
+        title: "Trip Completed",
+        description: "Thank you for riding with ApexRide!",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to complete ride",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center justify-between p-4 border-b">
         <h1 className="text-2xl font-semibold">ApexRide</h1>
-        <ThemeToggle />
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-muted-foreground">
+            {isConnected ? "Connected" : "Connecting..."}
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
@@ -110,19 +215,61 @@ export default function RiderPage() {
                   </div>
                 </div>
 
+                <PaymentMethodSelector
+                  selectedMethod={selectedPaymentMethod}
+                  onSelect={setSelectedPaymentMethod}
+                />
+
                 <Button
                   className="w-full"
                   size="lg"
                   onClick={handleRequestRide}
-                  disabled={!pickup || !dropoff}
+                  disabled={!pickup || !dropoff || isCreatingRide}
                   data-testid="button-request-ride"
                 >
-                  Request {selectedRideType}
+                  {isCreatingRide ? "Requesting..." : `Request ${selectedRideType}`}
                 </Button>
               </>
             )}
 
-            {rideStatus === "active" && (
+            {rideStatus === "waiting" && (
+              <>
+                <div>
+                  <h2 className="text-xl font-semibold mb-4">Finding Driver...</h2>
+                  <Card className="p-6">
+                    <div className="flex flex-col items-center text-center space-y-4">
+                      <div className="animate-pulse">
+                        <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center">
+                          <MapPin className="h-8 w-8 text-primary" />
+                        </div>
+                      </div>
+                      <div>
+                        <p className="font-semibold">Looking for nearby drivers</p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          We'll notify you when a driver accepts
+                        </p>
+                      </div>
+                      <div className="pt-4 border-t w-full space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Pickup</span>
+                          <span className="font-medium">{pickup}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Dropoff</span>
+                          <span className="font-medium">{dropoff}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Fare</span>
+                          <span className="font-medium">R{currentRide?.fare}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {rideStatus === "active" && assignedDriver && assignedDriverUser && (
               <>
                 <div>
                   <h2 className="text-xl font-semibold mb-4">Your Ride</h2>
@@ -138,18 +285,18 @@ export default function RiderPage() {
                 </div>
 
                 <DriverCard
-                  name="Thabo Mbeki"
-                  rating="4.9"
-                  vehicleMake="Toyota"
-                  vehicleModel="Corolla"
-                  licensePlate="CA 123-456"
+                  name={assignedDriverUser.name}
+                  rating={assignedDriver.rating || "5.0"}
+                  vehicleMake={assignedDriver.vehicleMake}
+                  vehicleModel={assignedDriver.vehicleModel}
+                  licensePlate={assignedDriver.licensePlate}
                   onCall={() => console.log("Call driver")}
                   onMessage={() => console.log("Message driver")}
                 />
 
                 <div>
                   <h3 className="font-semibold mb-3">Trip Progress</h3>
-                  <RideStatusTimeline currentStatus="enroute" />
+                  <RideStatusTimeline currentStatus={(currentRide?.status === "cancelled" ? "requested" : currentRide?.status) as "requested" | "accepted" | "pickup" | "enroute" | "completed" || "accepted"} />
                 </div>
 
                 <Button
@@ -163,7 +310,7 @@ export default function RiderPage() {
               </>
             )}
 
-            {rideStatus === "completed" && (
+            {rideStatus === "completed" && currentRide && (
               <>
                 <div>
                   <h2 className="text-xl font-semibold mb-4">Trip Completed!</h2>
@@ -171,17 +318,21 @@ export default function RiderPage() {
                     <div className="text-center space-y-4">
                       <div className="text-4xl">🎉</div>
                       <div>
-                        <p className="text-2xl font-semibold">R45.00</p>
+                        <p className="text-2xl font-semibold">R{currentRide.fare}</p>
                         <p className="text-sm text-muted-foreground">Total Fare</p>
                       </div>
                       <div className="pt-4 border-t space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Distance</span>
-                          <span className="font-medium">12.5 km</span>
+                          <span className="font-medium">{currentRide.distance} km</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Duration</span>
                           <span className="font-medium">18 minutes</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Payment Method</span>
+                          <span className="font-medium capitalize">{currentRide.paymentMethod}</span>
                         </div>
                       </div>
                     </div>
@@ -194,6 +345,9 @@ export default function RiderPage() {
                     setRideStatus("booking");
                     setPickup("");
                     setDropoff("");
+                    setCurrentRide(null);
+                    setAssignedDriver(null);
+                    setAssignedDriverUser(null);
                   }}
                   data-testid="button-book-another"
                 >

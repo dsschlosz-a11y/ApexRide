@@ -4,7 +4,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { AuthProvider } from "@/lib/auth";
 import HomePage from "@/pages/HomePage";
+import LoginPage from "@/pages/LoginPage";
 import RiderPage from "@/pages/RiderPage";
 import DriverPage from "@/pages/DriverPage";
 import AdminPage from "@/pages/AdminPage";
@@ -14,6 +16,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={HomePage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/rider" component={RiderPage} />
       <Route path="/driver" component={DriverPage} />
       <Route path="/admin" component={AdminPage} />
@@ -26,10 +29,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
