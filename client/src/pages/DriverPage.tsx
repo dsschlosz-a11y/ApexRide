@@ -1,0 +1,280 @@
+import { useState } from "react";
+import { MapPlaceholder } from "@/components/MapPlaceholder";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  DollarSign,
+  Navigation,
+  MapPin,
+  User,
+  Phone,
+  TrendingUp,
+} from "lucide-react";
+
+type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
+
+export default function DriverPage() {
+  const [driverStatus, setDriverStatus] = useState<DriverStatus>("offline");
+  const [isOnline, setIsOnline] = useState(false);
+
+  const handleGoOnline = (checked: boolean) => {
+    setIsOnline(checked);
+    setDriverStatus(checked ? "online" : "offline");
+    console.log(checked ? "Driver went online" : "Driver went offline");
+  };
+
+  const handleAcceptRide = () => {
+    console.log("Accept ride");
+    setDriverStatus("active-ride");
+  };
+
+  const handleDeclineRide = () => {
+    console.log("Decline ride");
+    setDriverStatus("online");
+  };
+
+  const handleCompletePickup = () => {
+    console.log("Passenger picked up");
+  };
+
+  const handleCompleteDropoff = () => {
+    console.log("Trip completed");
+    setDriverStatus("online");
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      <header className="flex items-center justify-between p-4 border-b">
+        <h1 className="text-2xl font-semibold">ApexRide Driver</h1>
+        <ThemeToggle />
+      </header>
+
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <div className="flex-1 relative">
+          <MapPlaceholder
+            pickupLocation={driverStatus === "active-ride" ? { lat: -33.9249, lng: 18.4241 } : undefined}
+            driverLocation={{ lat: -33.9200, lng: 18.4500 }}
+            className="h-full"
+          />
+        </div>
+
+        <div className="lg:w-[450px] bg-card border-l overflow-y-auto">
+          <div className="p-6 space-y-6">
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">Status</p>
+                  <Badge
+                    variant={isOnline ? "default" : "secondary"}
+                    className="mt-1"
+                  >
+                    {isOnline ? "Online" : "Offline"}
+                  </Badge>
+                </div>
+                <Switch
+                  checked={isOnline}
+                  onCheckedChange={handleGoOnline}
+                  data-testid="switch-online-status"
+                />
+              </div>
+            </Card>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <DollarSign className="h-4 w-4" />
+                  <span className="text-sm">Today's Earnings</span>
+                </div>
+                <p className="text-2xl font-semibold" data-testid="text-today-earnings">
+                  R342.50
+                </p>
+              </Card>
+              <Card className="p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <TrendingUp className="h-4 w-4" />
+                  <span className="text-sm">Trips Today</span>
+                </div>
+                <p className="text-2xl font-semibold" data-testid="text-today-trips">
+                  8
+                </p>
+              </Card>
+            </div>
+
+            {driverStatus === "offline" && (
+              <Card className="p-6">
+                <div className="text-center space-y-4">
+                  <div className="text-4xl">🚗</div>
+                  <div>
+                    <p className="font-semibold">You're Offline</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Go online to start receiving ride requests
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {driverStatus === "online" && (
+              <Card className="p-6">
+                <div className="text-center space-y-4">
+                  <div className="text-4xl">👀</div>
+                  <div>
+                    <p className="font-semibold">Waiting for Rides</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      You'll be notified when a ride request comes in
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDriverStatus("ride-request")}
+                    data-testid="button-simulate-request"
+                  >
+                    Simulate Ride Request
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            {driverStatus === "ride-request" && (
+              <>
+                <h2 className="text-xl font-semibold">New Ride Request</h2>
+                <Card className="p-4 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                      <User className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="font-semibold">Sarah Johnson</p>
+                      <p className="text-sm text-muted-foreground">4.8 rating</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t">
+                    <div className="flex items-start gap-2">
+                      <MapPin className="h-5 w-5 mt-0.5 text-primary" />
+                      <div>
+                        <p className="text-sm font-medium">Pickup</p>
+                        <p className="text-sm text-muted-foreground">
+                          V&A Waterfront, Cape Town
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          2.3 km away
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Navigation className="h-5 w-5 mt-0.5 text-destructive" />
+                      <div>
+                        <p className="text-sm font-medium">Dropoff</p>
+                        <p className="text-sm text-muted-foreground">
+                          Stellenbosch Central
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t">
+                    <p className="text-2xl font-semibold">R45.00</p>
+                    <p className="text-sm text-muted-foreground">Estimated fare</p>
+                  </div>
+                </Card>
+
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={handleDeclineRide}
+                    data-testid="button-decline-ride"
+                  >
+                    Decline
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={handleAcceptRide}
+                    data-testid="button-accept-ride"
+                  >
+                    Accept Ride
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {driverStatus === "active-ride" && (
+              <>
+                <h2 className="text-xl font-semibold">Active Trip</h2>
+                <Card className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                        <User className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <p className="font-semibold">Sarah Johnson</p>
+                        <p className="text-sm text-muted-foreground">4.8 rating</p>
+                      </div>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      data-testid="button-call-passenger"
+                    >
+                      <Phone className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="pt-3 border-t space-y-3">
+                    <div className="flex items-start gap-2">
+                      <MapPin className="h-5 w-5 mt-0.5 text-primary" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Pickup Location</p>
+                        <p className="text-sm text-muted-foreground">
+                          V&A Waterfront, Cape Town
+                        </p>
+                      </div>
+                      <Badge>2 min</Badge>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Navigation className="h-5 w-5 mt-0.5 text-destructive" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Dropoff Location</p>
+                        <p className="text-sm text-muted-foreground">
+                          Stellenbosch Central
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t">
+                    <p className="text-2xl font-semibold">R45.00</p>
+                    <p className="text-sm text-muted-foreground">Trip fare</p>
+                  </div>
+                </Card>
+
+                <div className="space-y-3">
+                  <Button
+                    className="w-full"
+                    onClick={handleCompletePickup}
+                    data-testid="button-pickup-complete"
+                  >
+                    Confirm Pickup
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleCompleteDropoff}
+                    data-testid="button-dropoff-complete"
+                  >
+                    Complete Dropoff
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
