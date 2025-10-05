@@ -82,7 +82,7 @@ export default function HomePage() {
           <div className="flex gap-3 md:gap-4 justify-center flex-wrap px-4">
             <Link href="/rider">
               <Button size="lg" variant="default" data-testid="button-get-started">
-                Get Started
+                Book Ride
               </Button>
             </Link>
             <Link href="/driver">
