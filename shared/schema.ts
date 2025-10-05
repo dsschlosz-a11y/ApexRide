@@ -29,6 +29,8 @@ export const drivers = pgTable("drivers", {
   dekraRoadworthy: text("dekra_roadworthy").notNull(),
   status: text("status", { enum: ["pending", "active", "suspended"] }).notNull().default("pending"),
   isOnline: boolean("is_online").notNull().default(false),
+  currentLat: decimal("current_lat", { precision: 10, scale: 7 }),
+  currentLng: decimal("current_lng", { precision: 10, scale: 7 }),
   rating: decimal("rating", { precision: 2, scale: 1 }).default("5.0"),
   totalTrips: text("total_trips").notNull().default("0"),
 });
