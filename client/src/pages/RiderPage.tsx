@@ -27,7 +27,7 @@ export default function RiderPage() {
   const { toast } = useToast();
   
   const [rideStatus, setRideStatus] = useState<RideStatus>("booking");
-  const [selectedRideType, setSelectedRideType] = useState<"ApexGo" | "ApexXL" | "ApexComfort">("ApexGo");
+  const [selectedRideType, setSelectedRideType] = useState<"ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium">("ApexGo");
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"cash" | "card">("cash");
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
@@ -59,9 +59,11 @@ export default function RiderPage() {
 
 
   const fareMap = {
+    ApexEconomy: "35",
     ApexGo: "45",
-    ApexXL: "65",
-    ApexComfort: "85",
+    ApexComfort: "60",
+    ApexXL: "75",
+    ApexPremium: "95",
   };
 
   const handleRequestRide = async () => {
@@ -231,6 +233,15 @@ export default function RiderPage() {
                   <h3 className="font-semibold mb-3">Select Ride Type</h3>
                   <div className="space-y-3">
                     <RideTypeCard
+                      type="ApexEconomy"
+                      price="35"
+                      eta="4 min away"
+                      capacity="1-4 passengers"
+                      imageUrl={sedanImg}
+                      selected={selectedRideType === "ApexEconomy"}
+                      onClick={() => setSelectedRideType("ApexEconomy")}
+                    />
+                    <RideTypeCard
                       type="ApexGo"
                       price="45"
                       eta="2 min away"
@@ -240,8 +251,17 @@ export default function RiderPage() {
                       onClick={() => setSelectedRideType("ApexGo")}
                     />
                     <RideTypeCard
+                      type="ApexComfort"
+                      price="60"
+                      eta="3 min away"
+                      capacity="1-4 passengers"
+                      imageUrl={sedanImg}
+                      selected={selectedRideType === "ApexComfort"}
+                      onClick={() => setSelectedRideType("ApexComfort")}
+                    />
+                    <RideTypeCard
                       type="ApexXL"
-                      price="65"
+                      price="75"
                       eta="5 min away"
                       capacity="1-6 passengers"
                       imageUrl={suvImg}
@@ -249,13 +269,13 @@ export default function RiderPage() {
                       onClick={() => setSelectedRideType("ApexXL")}
                     />
                     <RideTypeCard
-                      type="ApexComfort"
-                      price="85"
-                      eta="3 min away"
+                      type="ApexPremium"
+                      price="95"
+                      eta="4 min away"
                       capacity="1-4 passengers"
                       imageUrl={luxuryImg}
-                      selected={selectedRideType === "ApexComfort"}
-                      onClick={() => setSelectedRideType("ApexComfort")}
+                      selected={selectedRideType === "ApexPremium"}
+                      onClick={() => setSelectedRideType("ApexPremium")}
                     />
                   </div>
                 </div>

@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Users } from "lucide-react";
 
 interface RideTypeCardProps {
-  type: "ApexGo" | "ApexXL" | "ApexComfort";
+  type: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium";
   price: string;
   eta: string;
   capacity: string;
