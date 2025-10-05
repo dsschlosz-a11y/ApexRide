@@ -98,6 +98,16 @@ ApexRide now serves major cities across South Africa with interactive maps:
 
 Each service area includes an embedded Google Map for easy location reference.
 
+## Vehicle Types & Pricing
+ApexRide offers 5 vehicle classes to suit different rider needs:
+- **ApexEconomy**: R35 base fare (1-4 passengers) - Budget-friendly option
+- **ApexGo**: R45 base fare (1-4 passengers) - Standard sedan service
+- **ApexComfort**: R60 base fare (1-4 passengers) - Premium comfort vehicles
+- **ApexXL**: R75 base fare (1-6 passengers) - Larger vehicles for groups
+- **ApexPremium**: R95 base fare (1-4 passengers) - Luxury vehicle experience
+
+All pricing is fixed with no surge pricing, ensuring transparent and predictable fares for riders.
+
 ## User Signup & Onboarding
 
 ### Rider Signup
@@ -122,7 +132,7 @@ Each service area includes an embedded Google Map for easy location reference.
   - Password
   
   **Step 2 - Vehicle Details:**
-  - Vehicle type (ApexGo/ApexXL/ApexComfort)
+  - Vehicle type (ApexEconomy/ApexGo/ApexComfort/ApexXL/ApexPremium)
   - Vehicle make (e.g., Toyota)
   - Vehicle model (e.g., Corolla)
   - Vehicle year
@@ -145,6 +155,7 @@ Each service area includes an embedded Google Map for easy location reference.
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Expanded Vehicle Types**: Added ApexEconomy (R35) and ApexPremium (R95) vehicle classes, bringing total to 5 vehicle types with pricing from R35 to R95
 - **Dedicated Signup Flows**: Implemented separate signup processes for riders and drivers
 - **Driver Document Verification**: Added DEKRA roadworthy certificate requirement for driver applications
 - **Multi-step Driver Onboarding**: Created 3-step signup process for drivers with vehicle and document collection
