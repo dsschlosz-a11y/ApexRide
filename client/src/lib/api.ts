@@ -8,8 +8,7 @@ export async function createRide(data: {
   dropoffLocation: string;
   dropoffLat: string;
   dropoffLng: string;
-  vehicleType: "ApexGo" | "ApexXL" | "ApexComfort";
-  fare: string;
+  vehicleType: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium";
   distance: string;
   paymentMethod: "cash" | "card";
 }): Promise<Ride> {

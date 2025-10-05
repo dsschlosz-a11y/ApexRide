@@ -19,7 +19,7 @@ export interface IStorage {
 
   // Ride methods
   getRide(id: string): Promise<Ride | undefined>;
-  createRide(ride: InsertRide): Promise<Ride>;
+  createRide(ride: InsertRide, vehicleType: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium"): Promise<Ride>;
   updateRide(id: string, updates: Partial<Ride>): Promise<Ride | undefined>;
   getRidesByRider(riderId: string): Promise<Ride[]>;
   getRidesByDriver(driverId: string): Promise<Ride[]>;

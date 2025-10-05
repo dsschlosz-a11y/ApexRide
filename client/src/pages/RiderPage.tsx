@@ -232,7 +232,7 @@ export default function RiderPage() {
                   <div className="space-y-3">
                     <RideTypeCard
                       type="ApexEconomy"
-                      price="35"
+                      price={calculateFare("ApexEconomy").baseFare.toString()}
                       eta="4 min away"
                       capacity="1-4 passengers"
                       imageUrl={sedanImg}
@@ -241,7 +241,7 @@ export default function RiderPage() {
                     />
                     <RideTypeCard
                       type="ApexGo"
-                      price="45"
+                      price={calculateFare("ApexGo").baseFare.toString()}
                       eta="2 min away"
                       capacity="1-4 passengers"
                       imageUrl={sedanImg}
@@ -250,7 +250,7 @@ export default function RiderPage() {
                     />
                     <RideTypeCard
                       type="ApexComfort"
-                      price="60"
+                      price={calculateFare("ApexComfort").baseFare.toString()}
                       eta="3 min away"
                       capacity="1-4 passengers"
                       imageUrl={sedanImg}
@@ -259,7 +259,7 @@ export default function RiderPage() {
                     />
                     <RideTypeCard
                       type="ApexXL"
-                      price="75"
+                      price={calculateFare("ApexXL").baseFare.toString()}
                       eta="5 min away"
                       capacity="1-6 passengers"
                       imageUrl={suvImg}
@@ -268,7 +268,7 @@ export default function RiderPage() {
                     />
                     <RideTypeCard
                       type="ApexPremium"
-                      price="95"
+                      price={calculateFare("ApexPremium").baseFare.toString()}
                       eta="4 min away"
                       capacity="1-4 passengers"
                       imageUrl={luxuryImg}
