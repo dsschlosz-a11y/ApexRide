@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { InstallButton } from "@/components/InstallButton";
 import { Link } from "wouter";
 import heroImg from "@assets/generated_images/Cape_Town_ride-hailing_hero_d7bb8604.png";
 import { Car, Shield, DollarSign, MapPin, Clock, Star, Menu } from "lucide-react";
@@ -14,6 +15,7 @@ export default function HomePage() {
           <h1 className="text-xl md:text-2xl font-bold">ApexRide</h1>
           
           <div className="hidden md:flex items-center gap-3">
+            <InstallButton />
             <ThemeToggle />
             <Link href="/rider">
               <Button variant="outline" size="sm" data-testid="link-rider">
@@ -31,6 +33,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex md:hidden items-center gap-2">
+            <InstallButton />
             <ThemeToggle />
             <Sheet>
               <SheetTrigger asChild>
