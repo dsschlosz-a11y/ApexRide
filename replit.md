@@ -106,7 +106,15 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - **ApexXL**: R75 base fare (1-6 passengers) - Larger vehicles for groups
 - **ApexPremium**: R95 base fare (1-4 passengers) - Luxury vehicle experience
 
-All pricing is fixed with no surge pricing, ensuring transparent and predictable fares for riders.
+### Peak Period Surcharge
+- **Peak Hours**: Monday to Friday, 7am-9am and 5pm-7pm
+- **Surcharge Rate**: Fixed 25% surcharge on base fare during peak periods
+- **Transparency**: Riders see fare breakdown showing base fare, peak surcharge (if applicable), and total fare
+
+### Driver Commission
+- **Driver Earnings**: 75% of total fare (including peak surcharge)
+- **Platform Fee**: 25% of total fare
+- All earnings are calculated automatically and stored per ride for transparent payout tracking
 
 ## User Signup & Onboarding
 
@@ -155,6 +163,8 @@ All pricing is fixed with no surge pricing, ensuring transparent and predictable
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Peak Period Surcharge**: Implemented 25% surcharge during peak hours (Mon-Fri, 7-9am & 5-7pm) with transparent fare breakdown
+- **Driver Commission System**: Fixed 75% commission for drivers, 25% platform fee, with automatic calculation and tracking
 - **Expanded Vehicle Types**: Added ApexEconomy (R35) and ApexPremium (R95) vehicle classes, bringing total to 5 vehicle types with pricing from R35 to R95
 - **Dedicated Signup Flows**: Implemented separate signup processes for riders and drivers
 - **Driver Document Verification**: Added DEKRA roadworthy certificate requirement for driver applications
