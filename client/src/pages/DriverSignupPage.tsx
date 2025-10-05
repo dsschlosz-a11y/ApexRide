@@ -46,6 +46,7 @@ export default function DriverSignupPage() {
     driversLicense: "",
     vehicleRegistration: "",
     vehicleInsurance: "",
+    operatingPermit: "",
     dekraRoadworthy: "",
   });
 
@@ -53,6 +54,7 @@ export default function DriverSignupPage() {
     driversLicense: false,
     vehicleRegistration: false,
     vehicleInsurance: false,
+    operatingPermit: false,
     dekraRoadworthy: false,
   });
 
@@ -116,7 +118,7 @@ export default function DriverSignupPage() {
 
   const isStep1Valid = accountData.name && accountData.email && accountData.username && accountData.password && accountData.phone;
   const isStep2Valid = vehicleData.vehicleMake && vehicleData.vehicleModel && vehicleData.vehicleYear && vehicleData.licensePlate;
-  const isStep3Valid = uploadedFiles.driversLicense && uploadedFiles.vehicleRegistration && uploadedFiles.vehicleInsurance && uploadedFiles.dekraRoadworthy;
+  const isStep3Valid = uploadedFiles.driversLicense && uploadedFiles.vehicleRegistration && uploadedFiles.vehicleInsurance && uploadedFiles.operatingPermit && uploadedFiles.dekraRoadworthy;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -359,6 +361,24 @@ export default function DriverSignupPage() {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="operatingPermit">Operating Permit</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="operatingPermit"
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={(e) => handleFileUpload("operatingPermit", e)}
+                  data-testid="input-operating-permit"
+                  className="flex-1"
+                />
+                {uploadedFiles.operatingPermit && (
+                  <CheckCircle2 className="h-5 w-5 text-green-600" data-testid="icon-permit-uploaded" />
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">Upload your operating permit for e-hailing services</p>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="dekraRoadworthy">DEKRA Roadworthy Certificate</Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -385,6 +405,7 @@ export default function DriverSignupPage() {
                     <li>All documents must be current and valid</li>
                     <li>Images should be clear and readable</li>
                     <li>Vehicle insurance must have comprehensive coverage</li>
+                    <li>Operating permit must be valid for e-hailing services</li>
                     <li>DEKRA roadworthy certificate must be from an accredited center</li>
                   </ul>
                 </div>
