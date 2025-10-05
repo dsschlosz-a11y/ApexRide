@@ -17,7 +17,7 @@ export const users = pgTable("users", {
 export const drivers = pgTable("drivers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
-  vehicleType: text("vehicle_type", { enum: ["ApexGo", "ApexXL", "ApexComfort"] }).notNull(),
+  vehicleType: text("vehicle_type", { enum: ["ApexEconomy", "ApexGo", "ApexComfort", "ApexXL", "ApexPremium"] }).notNull(),
   vehicleMake: text("vehicle_make").notNull(),
   vehicleModel: text("vehicle_model").notNull(),
   vehicleYear: text("vehicle_year").notNull(),
@@ -43,7 +43,7 @@ export const rides = pgTable("rides", {
   dropoffLocation: text("dropoff_location").notNull(),
   dropoffLat: decimal("dropoff_lat", { precision: 10, scale: 7 }).notNull(),
   dropoffLng: decimal("dropoff_lng", { precision: 10, scale: 7 }).notNull(),
-  vehicleType: text("vehicle_type", { enum: ["ApexGo", "ApexXL", "ApexComfort"] }).notNull(),
+  vehicleType: text("vehicle_type", { enum: ["ApexEconomy", "ApexGo", "ApexComfort", "ApexXL", "ApexPremium"] }).notNull(),
   status: text("status", { enum: ["requested", "accepted", "pickup", "enroute", "completed", "cancelled"] }).notNull().default("requested"),
   fare: decimal("fare", { precision: 10, scale: 2 }).notNull(),
   distance: decimal("distance", { precision: 6, scale: 2 }).notNull(),
