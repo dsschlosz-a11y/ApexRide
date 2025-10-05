@@ -57,11 +57,6 @@ export default function RiderPage() {
     onMessage: handleWebSocketMessage,
   });
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setLocation("/login");
-    }
-  }, [isAuthenticated, setLocation]);
 
   const fareMap = {
     ApexGo: "45",
@@ -126,8 +121,58 @@ export default function RiderPage() {
     }
   };
 
-  if (!user) {
-    return null;
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col h-screen bg-background">
+        <header className="flex items-center justify-between p-4 border-b">
+          <h1 className="text-2xl font-semibold">ApexRide</h1>
+          <ThemeToggle />
+        </header>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-8 text-center space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold mb-2">Welcome Rider</h2>
+              <p className="text-muted-foreground">
+                Sign up or log in to start booking rides
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={() => setLocation("/rider/signup")}
+                data-testid="button-signup"
+              >
+                Sign Up
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                size="lg"
+                onClick={() => setLocation("/login")}
+                data-testid="button-login"
+              >
+                Log In
+              </Button>
+            </div>
+
+            <div className="text-sm text-muted-foreground">
+              Want to drive instead?{" "}
+              <button
+                type="button"
+                className="text-primary underline-offset-4 hover:underline"
+                onClick={() => setLocation("/driver")}
+                data-testid="link-driver"
+              >
+                Go to Driver App
+              </button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
