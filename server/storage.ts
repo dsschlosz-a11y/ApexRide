@@ -121,6 +121,7 @@ export class MemStorage implements IStorage {
       licensePlate: insertDriver.licensePlate,
       driversLicense: insertDriver.driversLicense,
       vehicleRegistration: insertDriver.vehicleRegistration,
+      vehicleInsurance: insertDriver.vehicleInsurance,
       dekraRoadworthy: insertDriver.dekraRoadworthy,
       status: insertDriver.status || "pending",
       isOnline: insertDriver.isOnline || false,
