@@ -24,6 +24,7 @@ export const drivers = pgTable("drivers", {
   licensePlate: text("license_plate").notNull(),
   driversLicense: text("drivers_license").notNull(),
   vehicleRegistration: text("vehicle_registration").notNull(),
+  vehicleInsurance: text("vehicle_insurance").notNull(),
   dekraRoadworthy: text("dekra_roadworthy").notNull(),
   status: text("status", { enum: ["pending", "active", "suspended"] }).notNull().default("pending"),
   isOnline: boolean("is_online").notNull().default(false),
