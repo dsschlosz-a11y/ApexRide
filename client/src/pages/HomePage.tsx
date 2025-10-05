@@ -46,10 +46,10 @@ export default function HomePage() {
         </div>
         <div className="relative z-10 container mx-auto px-4 text-center text-white space-y-6">
           <h2 className="text-5xl md:text-6xl font-bold">
-            Premium E-Hailing in Cape Town
+            Premium E-Hailing in South Africa
           </h2>
           <p className="text-xl md:text-2xl max-w-2xl mx-auto">
-            Safe, reliable, and affordable rides across Cape Town's major cities
+            Safe, reliable, and affordable rides across South Africa
           </p>
           <div className="flex gap-4 justify-center flex-wrap">
             <Link href="/rider">
