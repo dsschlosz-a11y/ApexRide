@@ -45,7 +45,11 @@ export const rides = pgTable("rides", {
   dropoffLng: decimal("dropoff_lng", { precision: 10, scale: 7 }).notNull(),
   vehicleType: text("vehicle_type", { enum: ["ApexEconomy", "ApexGo", "ApexComfort", "ApexXL", "ApexPremium"] }).notNull(),
   status: text("status", { enum: ["requested", "accepted", "pickup", "enroute", "completed", "cancelled"] }).notNull().default("requested"),
+  baseFare: decimal("base_fare", { precision: 10, scale: 2 }).notNull(),
+  peakSurcharge: decimal("peak_surcharge", { precision: 10, scale: 2 }).notNull().default("0"),
   fare: decimal("fare", { precision: 10, scale: 2 }).notNull(),
+  driverEarnings: decimal("driver_earnings", { precision: 10, scale: 2 }).notNull(),
+  platformFee: decimal("platform_fee", { precision: 10, scale: 2 }).notNull(),
   distance: decimal("distance", { precision: 6, scale: 2 }).notNull(),
   paymentMethod: text("payment_method", { enum: ["cash", "card"] }).notNull().default("cash"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -68,6 +72,11 @@ export const insertRideSchema = createInsertSchema(rides).omit({
   createdAt: true,
   completedAt: true,
   driverId: true,
+  baseFare: true,
+  peakSurcharge: true,
+  fare: true,
+  driverEarnings: true,
+  platformFee: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
