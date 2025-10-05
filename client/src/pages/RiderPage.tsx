@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
-import { MapPlaceholder } from "@/components/MapPlaceholder";
+import { LiveMap } from "@/components/LiveMap";
 import { RideTypeCard } from "@/components/RideTypeCard";
 import { DriverCard } from "@/components/DriverCard";
 import { RideStatusTimeline } from "@/components/RideStatusTimeline";
@@ -36,6 +36,7 @@ export default function RiderPage() {
   const [assignedDriver, setAssignedDriver] = useState<Driver | null>(null);
   const [assignedDriverUser, setAssignedDriverUser] = useState<User | null>(null);
   const [isCreatingRide, setIsCreatingRide] = useState(false);
+  const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   const handleWebSocketMessage = useCallback((message: any) => {
     if (message.type === "ride_accepted" && currentRide && message.ride.id === currentRide.id) {
@@ -43,12 +44,23 @@ export default function RiderPage() {
       setAssignedDriver(message.driver);
       setAssignedDriverUser(message.driverUser);
       setRideStatus("active");
+      if (message.driver?.currentLat && message.driver?.currentLng) {
+        setDriverLocation({
+          lat: parseFloat(message.driver.currentLat),
+          lng: parseFloat(message.driver.currentLng),
+        });
+      }
       toast({
         title: "Driver Accepted!",
         description: `${message.driverUser?.name} is on the way`,
       });
     } else if (message.type === "ride_updated" && currentRide && message.ride.id === currentRide.id) {
       setCurrentRide(message.ride);
+    } else if (message.type === "driver_location_update" && currentRide?.driverId === message.driverId) {
+      setDriverLocation({
+        lat: message.location.lat,
+        lng: message.location.lng,
+      });
     }
   }, [currentRide, toast]);
 
@@ -189,10 +201,10 @@ export default function RiderPage() {
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <div className="flex-1 relative">
-          <MapPlaceholder
+          <LiveMap
             pickupLocation={pickup ? { lat: -33.9249, lng: 18.4241 } : undefined}
             dropoffLocation={dropoff ? { lat: -33.9356, lng: 18.8602 } : undefined}
-            driverLocation={rideStatus === "active" ? { lat: -33.9300, lng: 18.5000 } : undefined}
+            driverLocation={rideStatus === "active" && driverLocation ? driverLocation : undefined}
             className="h-full"
           />
         </div>
