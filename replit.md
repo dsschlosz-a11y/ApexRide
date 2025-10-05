@@ -132,6 +132,7 @@ Each service area includes an embedded Google Map for easy location reference.
   - Driver's license (image or PDF)
   - Vehicle registration document (image or PDF)
   - **Vehicle insurance** (image or PDF)
+  - **Operating permit** (image or PDF)
   - **DEKRA roadworthy certificate** (image or PDF)
   
 - All documents are required for driver application submission
