@@ -10,6 +10,7 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 - **Real-time Updates**: WebSocket-based communication for live ride matching and status updates
 - **Fixed Pricing**: No surge pricing - riders see upfront what they pay
 - **Payment Options**: Cash or card payment methods
+- **Dedicated Signup Flows**: Separate signup processes for riders and drivers with comprehensive onboarding
 
 ## Tech Stack
 - **Frontend**: React, TypeScript, Tailwind CSS, Shadcn UI
@@ -24,7 +25,7 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 
 ## Project Structure
 - `/client`: React frontend application
-  - `/src/pages`: Main application pages (HomePage, RiderPage, DriverPage, AdminPage, LoginPage)
+  - `/src/pages`: Main application pages (HomePage, RiderPage, RiderSignupPage, DriverPage, DriverSignupPage, AdminPage, LoginPage)
   - `/src/components`: Reusable UI components
   - `/src/lib`: Utilities (auth, WebSocket, queryClient)
 - `/server`: Express backend
@@ -97,7 +98,55 @@ ApexRide now serves major cities across South Africa with interactive maps:
 
 Each service area includes an embedded Google Map for easy location reference.
 
+## User Signup & Onboarding
+
+### Rider Signup
+- **Route**: `/rider/signup`
+- **Process**: Simple one-step form collecting:
+  - Full name
+  - Email address
+  - Username
+  - Phone number
+  - Password
+- After signup, riders are automatically logged in and redirected to the booking interface
+
+### Driver Signup
+- **Route**: `/driver/signup`
+- **Process**: Multi-step onboarding (3 steps):
+  
+  **Step 1 - Account Information:**
+  - Full name
+  - Email address
+  - Username
+  - Phone number
+  - Password
+  
+  **Step 2 - Vehicle Details:**
+  - Vehicle type (ApexGo/ApexXL/ApexComfort)
+  - Vehicle make (e.g., Toyota)
+  - Vehicle model (e.g., Corolla)
+  - Vehicle year
+  - License plate number
+  
+  **Step 3 - Document Uploads:**
+  - Driver's license (image or PDF)
+  - Vehicle registration document (image or PDF)
+  - **DEKRA roadworthy certificate** (image or PDF)
+  
+- All documents are required for driver application submission
+- Driver applications start with "pending" status and require admin approval
+- After signup, drivers are logged in but must wait for admin approval before going online
+
+### Authentication Flow
+- Both rider and driver apps show welcome screens with signup/login options when not authenticated
+- Users can navigate between rider and driver apps from the welcome screens
+- Existing users can use the general login page (`/login`) which works for all roles
+
 ## Recent Changes
+- **Dedicated Signup Flows**: Implemented separate signup processes for riders and drivers
+- **Driver Document Verification**: Added DEKRA roadworthy certificate requirement for driver applications
+- **Multi-step Driver Onboarding**: Created 3-step signup process for drivers with vehicle and document collection
+- **Enhanced Authentication**: Updated rider and driver apps to show proper welcome screens for unauthenticated users
 - **Expanded Service Areas**: Updated from Cape Town-only to all major South African cities
 - **Added Interactive Maps**: Embedded Google Maps for each service area
 - **Mobile Optimization**: Implemented responsive navigation with hamburger menu
