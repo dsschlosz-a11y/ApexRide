@@ -19,7 +19,7 @@ export function WhatsAppSupport() {
       <TooltipTrigger asChild>
         <Button
           size="icon"
-          className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg bg-[#25D366] hover:bg-[#20BA5A] border-0 z-50"
+          className="fixed top-4 right-4 h-14 w-14 rounded-full shadow-lg bg-[#25D366] hover:bg-[#20BA5A] border-0 z-[9999]"
           onClick={handleClick}
           data-testid="button-whatsapp-support"
           aria-label="Contact support on WhatsApp"
