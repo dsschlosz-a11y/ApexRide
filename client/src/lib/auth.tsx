@@ -5,7 +5,7 @@ interface AuthContextType {
   user: User | null;
   driver: Driver | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: any) => Promise<void>;
+  register: (data: any) => Promise<User>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -61,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const userData = await response.json();
     setUser(userData);
     localStorage.setItem("user", JSON.stringify(userData));
+    return userData;
   };
 
   const logout = () => {
