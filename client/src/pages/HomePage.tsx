@@ -15,11 +15,6 @@ export default function HomePage() {
           
           <div className="hidden md:flex items-center gap-3">
             <ThemeToggle />
-            <Link href="/login">
-              <Button variant="outline" size="sm" data-testid="link-login">
-                Login
-              </Button>
-            </Link>
             <Link href="/rider">
               <Button variant="outline" size="sm" data-testid="link-rider">
                 Rider App
@@ -45,11 +40,6 @@ export default function HomePage() {
               </SheetTrigger>
               <SheetContent side="right" className="w-64">
                 <div className="flex flex-col gap-4 mt-8">
-                  <Link href="/login">
-                    <Button variant="outline" className="w-full" data-testid="link-login-mobile">
-                      Login
-                    </Button>
-                  </Link>
                   <Link href="/rider">
                     <Button variant="outline" className="w-full" data-testid="link-rider-mobile">
                       Rider App
