@@ -35,7 +35,7 @@ export default function DriverSignupPage() {
   });
 
   const [vehicleData, setVehicleData] = useState({
-    vehicleType: "ApexGo" as "ApexGo" | "ApexXL" | "ApexComfort",
+    vehicleType: "ApexGo" as "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium",
     vehicleMake: "",
     vehicleModel: "",
     vehicleYear: "",
@@ -231,7 +231,7 @@ export default function DriverSignupPage() {
               <Label htmlFor="vehicleType">Vehicle Type</Label>
               <Select
                 value={vehicleData.vehicleType}
-                onValueChange={(value: "ApexGo" | "ApexXL" | "ApexComfort") =>
+                onValueChange={(value: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium") =>
                   setVehicleData({ ...vehicleData, vehicleType: value })
                 }
               >
@@ -239,9 +239,11 @@ export default function DriverSignupPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="ApexEconomy">ApexEconomy (Budget-friendly)</SelectItem>
                   <SelectItem value="ApexGo">ApexGo (Sedan - 1-4 passengers)</SelectItem>
+                  <SelectItem value="ApexComfort">ApexComfort (Comfortable ride)</SelectItem>
                   <SelectItem value="ApexXL">ApexXL (SUV - up to 6 passengers)</SelectItem>
-                  <SelectItem value="ApexComfort">ApexComfort (Luxury)</SelectItem>
+                  <SelectItem value="ApexPremium">ApexPremium (Premium luxury)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
