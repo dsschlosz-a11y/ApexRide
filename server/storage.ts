@@ -36,6 +36,29 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.drivers = new Map();
     this.rides = new Map();
+    
+    this.initializeDefaultAdmin();
+  }
+
+  private async initializeDefaultAdmin() {
+    const adminEmail = process.env.ADMIN_EMAIL || "admin@apexride.co.za";
+    const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
+    const existingAdmin = await this.getUserByEmail(adminEmail);
+    
+    if (!existingAdmin) {
+      const adminId = randomUUID();
+      const adminUser: User = {
+        id: adminId,
+        name: "ApexRide Admin",
+        username: "admin",
+        email: adminEmail,
+        password: adminPassword,
+        phone: "+27123456789",
+        role: "admin",
+        createdAt: new Date()
+      };
+      this.users.set(adminId, adminUser);
+    }
   }
 
   // User methods

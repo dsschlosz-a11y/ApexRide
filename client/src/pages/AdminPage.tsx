@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AdminStatCard } from "@/components/AdminStatCard";
 import { DriverManagementTable } from "@/components/DriverManagementTable";
 import { MapPlaceholder } from "@/components/MapPlaceholder";
@@ -13,10 +13,41 @@ import {
   DollarSign,
   TrendingUp,
   Search,
+  ShieldAlert,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { useLocation } from "wouter";
+import { Card } from "@/components/ui/card";
 
 export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const { user, isAuthenticated } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLocation("/login");
+    } else if (user && user.role !== "admin") {
+      setLocation("/");
+    }
+  }, [isAuthenticated, user, setLocation]);
+
+  if (!isAuthenticated || !user || user.role !== "admin") {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
+        <Card className="p-8 max-w-md text-center space-y-4">
+          <ShieldAlert className="h-16 w-16 text-destructive mx-auto" />
+          <h1 className="text-2xl font-bold">Access Denied</h1>
+          <p className="text-muted-foreground">
+            You do not have permission to access the admin panel.
+          </p>
+          <Button onClick={() => setLocation("/")} data-testid="button-go-home">
+            Go to Home
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   const mockDrivers = [
     {

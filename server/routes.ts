@@ -1,9 +1,23 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertUserSchema, insertDriverSchema, insertRideSchema } from "@shared/schema";
 import { z } from "zod";
+import "./types";
+
+// Middleware to check if user is authenticated and is an admin
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  
+  if (req.session.user.role !== "admin") {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  
+  next();
+}
 
 // WebSocket client management
 const clients = new Map<string, WebSocket>();
@@ -144,6 +158,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
+      req.session.userId = user.id;
+      req.session.user = user;
+
       // Check if user is a driver
       let driver = null;
       if (user.role === "driver") {
@@ -155,6 +172,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
     }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Failed to logout" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
   });
 
   // Driver routes
@@ -177,7 +203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/drivers", async (req, res) => {
+  app.get("/api/drivers", requireAdmin, async (req, res) => {
     try {
       const drivers = await storage.getAllDrivers();
       
@@ -204,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/drivers/:id", async (req, res) => {
+  app.patch("/api/drivers/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const updates = req.body;
@@ -403,7 +429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User routes
-  app.get("/api/users", async (req, res) => {
+  app.get("/api/users", requireAdmin, async (req, res) => {
     try {
       const users = await storage.getAllUsers();
       // Don't send passwords
@@ -415,7 +441,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stats routes for admin
-  app.get("/api/stats", async (req, res) => {
+  app.get("/api/stats", requireAdmin, async (req, res) => {
     try {
       const activeRides = await storage.getActiveRides();
       const onlineDrivers = await storage.getOnlineDrivers();
