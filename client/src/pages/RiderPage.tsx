@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { MapPlaceholder } from "@/components/MapPlaceholder";
 import { RideTypeCard } from "@/components/RideTypeCard";
@@ -8,7 +8,7 @@ import { PaymentMethodSelector } from "@/components/PaymentMethodSelector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { MapPin, Navigation, Clock } from "lucide-react";
+import { MapPin, Navigation, Clock, TrendingUp } from "lucide-react";
 import sedanImg from "@assets/generated_images/Sedan_car_illustration_8cba038c.png";
 import suvImg from "@assets/generated_images/SUV_car_illustration_c791132b.png";
 import luxuryImg from "@assets/generated_images/Luxury_car_illustration_7dc10314.png";
@@ -18,6 +18,7 @@ import { useWebSocket } from "@/lib/useWebSocket";
 import { createRide, updateRide } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import type { Ride, Driver, User } from "@shared/schema";
+import { calculateFare, isPeakPeriod } from "@shared/pricing";
 
 type RideStatus = "booking" | "waiting" | "active" | "completed";
 
@@ -58,13 +59,11 @@ export default function RiderPage() {
   });
 
 
-  const fareMap = {
-    ApexEconomy: "35",
-    ApexGo: "45",
-    ApexComfort: "60",
-    ApexXL: "75",
-    ApexPremium: "95",
-  };
+  const currentFare = useMemo(() => {
+    return calculateFare(selectedRideType);
+  }, [selectedRideType]);
+
+  const isPeak = isPeakPeriod();
 
   const handleRequestRide = async () => {
     if (!user) return;
@@ -80,7 +79,6 @@ export default function RiderPage() {
         dropoffLat: "-33.9356",
         dropoffLng: "18.8602",
         vehicleType: selectedRideType,
-        fare: fareMap[selectedRideType],
         distance: "12.5",
         paymentMethod: selectedPaymentMethod,
       });
@@ -285,6 +283,37 @@ export default function RiderPage() {
                   onSelect={setSelectedPaymentMethod}
                 />
 
+                {isPeak && (
+                  <Card className="p-3 bg-orange-500/10 border-orange-500/20">
+                    <div className="flex items-center gap-2 text-sm">
+                      <TrendingUp className="h-4 w-4 text-orange-500" />
+                      <div>
+                        <p className="font-medium text-orange-700 dark:text-orange-400">Peak Period Active</p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400/80">
+                          25% surcharge applies (Mon-Fri, 7-9am & 5-7pm)
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Base Fare</span>
+                    <span className="font-medium">R{currentFare.baseFare}</span>
+                  </div>
+                  {currentFare.peakSurcharge > 0 && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Peak Surcharge (25%)</span>
+                      <span className="font-medium text-orange-600">+R{currentFare.peakSurcharge.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center text-lg font-bold pt-2 border-t">
+                    <span>Total Fare</span>
+                    <span data-testid="text-total-fare">R{currentFare.totalFare.toFixed(2)}</span>
+                  </div>
+                </div>
+
                 <Button
                   className="w-full"
                   size="lg"
@@ -324,8 +353,18 @@ export default function RiderPage() {
                           <span className="font-medium">{dropoff}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Fare</span>
-                          <span className="font-medium">R{currentRide?.fare}</span>
+                          <span className="text-muted-foreground">Base Fare</span>
+                          <span className="font-medium">R{currentRide?.baseFare}</span>
+                        </div>
+                        {currentRide?.peakSurcharge && parseFloat(currentRide.peakSurcharge) > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Peak Surcharge</span>
+                            <span className="font-medium text-orange-600">+R{parseFloat(currentRide.peakSurcharge).toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-bold pt-1 border-t">
+                          <span>Total Fare</span>
+                          <span>R{currentRide?.fare}</span>
                         </div>
                       </div>
                     </div>
@@ -387,6 +426,16 @@ export default function RiderPage() {
                         <p className="text-sm text-muted-foreground">Total Fare</p>
                       </div>
                       <div className="pt-4 border-t space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Base Fare</span>
+                          <span className="font-medium">R{currentRide.baseFare}</span>
+                        </div>
+                        {currentRide.peakSurcharge && parseFloat(currentRide.peakSurcharge) > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Peak Surcharge (25%)</span>
+                            <span className="font-medium text-orange-600">+R{parseFloat(currentRide.peakSurcharge).toFixed(2)}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Distance</span>
                           <span className="font-medium">{currentRide.distance} km</span>

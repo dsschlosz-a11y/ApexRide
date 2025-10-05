@@ -157,8 +157,13 @@ export class MemStorage implements IStorage {
     return this.rides.get(id);
   }
 
-  async createRide(insertRide: InsertRide): Promise<Ride> {
+  async createRide(insertRide: InsertRide, vehicleType: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium"): Promise<Ride> {
     const id = randomUUID();
+    
+    // Import pricing utilities
+    const { calculateFare } = await import("../shared/pricing.js");
+    const fareCalc = calculateFare(vehicleType);
+    
     const ride: Ride = {
       id,
       riderId: insertRide.riderId,
@@ -171,7 +176,11 @@ export class MemStorage implements IStorage {
       dropoffLng: insertRide.dropoffLng,
       vehicleType: insertRide.vehicleType,
       status: insertRide.status || "requested",
-      fare: insertRide.fare,
+      baseFare: fareCalc.baseFare.toString(),
+      peakSurcharge: fareCalc.peakSurcharge.toString(),
+      fare: fareCalc.totalFare.toString(),
+      driverEarnings: fareCalc.driverEarnings.toString(),
+      platformFee: fareCalc.platformFee.toString(),
       distance: insertRide.distance,
       paymentMethod: insertRide.paymentMethod || "cash",
       createdAt: new Date(),

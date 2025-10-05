@@ -277,7 +277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/rides", async (req, res) => {
     try {
       const data = insertRideSchema.parse(req.body);
-      const ride = await storage.createRide(data);
+      const ride = await storage.createRide(data, data.vehicleType);
       
       // Notify all online drivers
       const onlineDrivers = await storage.getOnlineDrivers();
