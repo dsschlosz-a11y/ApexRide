@@ -9,7 +9,9 @@ import { WhatsAppSupport } from "@/components/WhatsAppSupport";
 import HomePage from "@/pages/HomePage";
 import LoginPage from "@/pages/LoginPage";
 import RiderPage from "@/pages/RiderPage";
+import RiderSignupPage from "@/pages/RiderSignupPage";
 import DriverPage from "@/pages/DriverPage";
+import DriverSignupPage from "@/pages/DriverSignupPage";
 import AdminPage from "@/pages/AdminPage";
 import NotFound from "@/pages/not-found";
 
@@ -18,7 +20,9 @@ function Router() {
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/login" component={LoginPage} />
+      <Route path="/rider/signup" component={RiderSignupPage} />
       <Route path="/rider" component={RiderPage} />
+      <Route path="/driver/signup" component={DriverSignupPage} />
       <Route path="/driver" component={DriverPage} />
       <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />
