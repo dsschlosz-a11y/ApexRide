@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/lib/auth";
+import { WhatsAppSupport } from "@/components/WhatsAppSupport";
 import HomePage from "@/pages/HomePage";
 import LoginPage from "@/pages/LoginPage";
 import RiderPage from "@/pages/RiderPage";
@@ -33,6 +34,7 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <Router />
+            <WhatsAppSupport />
           </TooltipProvider>
         </AuthProvider>
       </ThemeProvider>
