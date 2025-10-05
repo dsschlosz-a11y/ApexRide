@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { MapPlaceholder } from "@/components/MapPlaceholder";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "@/lib/auth";
 import {
   DollarSign,
   Navigation,
@@ -17,6 +19,8 @@ import {
 type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
 
 export default function DriverPage() {
+  const [, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
   const [driverStatus, setDriverStatus] = useState<DriverStatus>("offline");
   const [isOnline, setIsOnline] = useState(false);
 
@@ -44,6 +48,60 @@ export default function DriverPage() {
     console.log("Trip completed");
     setDriverStatus("online");
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col h-screen bg-background">
+        <header className="flex items-center justify-between p-4 border-b">
+          <h1 className="text-2xl font-semibold">ApexRide Driver</h1>
+          <ThemeToggle />
+        </header>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-8 text-center space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold mb-2">Drive with ApexRide</h2>
+              <p className="text-muted-foreground">
+                Sign up to become a driver and start earning
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={() => setLocation("/driver/signup")}
+                data-testid="button-signup"
+              >
+                Become a Driver
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                size="lg"
+                onClick={() => setLocation("/login")}
+                data-testid="button-login"
+              >
+                Log In
+              </Button>
+            </div>
+
+            <div className="text-sm text-muted-foreground">
+              Looking for a ride?{" "}
+              <button
+                type="button"
+                className="text-primary underline-offset-4 hover:underline"
+                onClick={() => setLocation("/rider")}
+                data-testid="link-rider"
+              >
+                Go to Rider App
+              </button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background">
