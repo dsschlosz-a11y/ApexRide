@@ -11,6 +11,8 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 - **Fixed Pricing**: No surge pricing - riders see upfront what they pay
 - **Payment Options**: Cash or card payment methods
 - **Dedicated Signup Flows**: Separate signup processes for riders and drivers with comprehensive onboarding
+- **Safety PIN Verification**: 4-digit PIN system to verify rider-driver match before starting trips
+- **Parcel Delivery Service**: Dedicated parcel delivery option with PIN-based confirmation
 
 ## Tech Stack
 - **Frontend**: React, TypeScript, Tailwind CSS, Shadcn UI
@@ -42,16 +44,20 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 - `POST /api/rides`: Create new ride request
 - `GET /api/rides`: List all rides
 - `PATCH /api/rides/:id`: Update ride status
-- `PATCH /api/rides/:id/accept`: Driver accepts ride
+- `PATCH /api/rides/:id/accept`: Driver accepts ride (generates safety PIN and parcel PIN for parcel deliveries)
+- `POST /api/rides/:id/verify-safety-pin`: Verify rider safety PIN
+- `POST /api/rides/:id/verify-parcel-pin`: Verify parcel delivery PIN
 - `GET /api/stats`: Admin statistics
 
 ## WebSocket Events
 - `register`: Client registers with userId and role
 - `new_ride_request`: Notifies drivers of new ride
-- `ride_accepted`: Notifies rider that driver accepted
+- `ride_accepted`: Notifies rider that driver accepted (includes safety PIN and parcel PIN)
 - `ride_updated`: Status updates for ongoing rides
 - `driver_location_update`: Real-time driver location
 - `driver_status_changed`: Driver goes online/offline
+- `safety_pin_verified`: Notifies rider and driver that PIN was verified
+- `parcel_delivered`: Notifies all parties that parcel was successfully delivered
 
 ## Admin Access
 The admin panel is protected and only accessible to users with the "admin" role.
@@ -163,6 +169,10 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Safety PIN Verification System**: Implemented 4-digit PIN verification to match riders and drivers before starting trips. When a driver accepts a ride, a safety PIN is generated and sent to the rider. The driver must enter this PIN (provided by the rider) to verify identity before starting the trip.
+- **Parcel Delivery Service**: Added parcel delivery option as a service type. Riders can select "Parcel Delivery" when booking. For parcel rides, an additional parcel PIN is generated and given to the rider, who provides it to the driver upon successful delivery to confirm the parcel was received.
+- **PIN Security**: All PINs are hashed using SHA-256 before storage. Plain-text PINs are only transmitted once via secure WebSocket to the rider and are never logged or stored.
+- **Live Map Tracking**: Integrated Google Maps for real-time trip tracking showing pickup, dropoff, and driver locations with automatic bounds fitting
 - **Peak Period Surcharge**: Implemented 25% surcharge during peak hours (Mon-Fri, 7-9am & 5-7pm) with transparent fare breakdown
 - **Driver Commission System**: Fixed 75% commission for drivers, 25% platform fee, with automatic calculation and tracking
 - **Expanded Vehicle Types**: Added ApexEconomy (R35) and ApexPremium (R95) vehicle classes, bringing total to 5 vehicle types with pricing from R35 to R95

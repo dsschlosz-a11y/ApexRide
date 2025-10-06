@@ -6,7 +6,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
+import { verifySafetyPin, verifyParcelPin } from "@/lib/api";
 import {
   DollarSign,
   Navigation,
@@ -14,6 +18,8 @@ import {
   User,
   Phone,
   TrendingUp,
+  Shield,
+  Package,
 } from "lucide-react";
 
 type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
@@ -21,8 +27,16 @@ type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
 export default function DriverPage() {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [driverStatus, setDriverStatus] = useState<DriverStatus>("offline");
   const [isOnline, setIsOnline] = useState(false);
+  const [showSafetyPinModal, setShowSafetyPinModal] = useState(false);
+  const [showParcelPinModal, setShowParcelPinModal] = useState(false);
+  const [safetyPinInput, setSafetyPinInput] = useState("");
+  const [parcelPinInput, setParcelPinInput] = useState("");
+  const [currentRideId, setCurrentRideId] = useState<string | null>(null);
+  const [isPinVerifying, setIsPinVerifying] = useState(false);
+  const [isParcelDelivery, setIsParcelDelivery] = useState(false);
 
   const handleGoOnline = (checked: boolean) => {
     setIsOnline(checked);
@@ -32,7 +46,74 @@ export default function DriverPage() {
 
   const handleAcceptRide = () => {
     console.log("Accept ride");
+    setCurrentRideId("demo-ride-123");
+    setIsParcelDelivery(Math.random() > 0.5);
+    setShowSafetyPinModal(true);
     setDriverStatus("active-ride");
+  };
+
+  const handleVerifySafetyPin = async () => {
+    if (!currentRideId || !safetyPinInput) return;
+    
+    setIsPinVerifying(true);
+    try {
+      const result = await verifySafetyPin(currentRideId, safetyPinInput);
+      if (result.success) {
+        toast({
+          title: "PIN Verified",
+          description: "Rider identity confirmed. You can start the trip.",
+        });
+        setShowSafetyPinModal(false);
+        setSafetyPinInput("");
+      } else {
+        toast({
+          title: "Invalid PIN",
+          description: "Please check the PIN and try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to verify PIN",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPinVerifying(false);
+    }
+  };
+
+  const handleVerifyParcelPin = async () => {
+    if (!currentRideId || !parcelPinInput) return;
+    
+    setIsPinVerifying(true);
+    try {
+      const result = await verifyParcelPin(currentRideId, parcelPinInput);
+      if (result.success) {
+        toast({
+          title: "Parcel Delivered",
+          description: "Delivery confirmed successfully!",
+        });
+        setShowParcelPinModal(false);
+        setParcelPinInput("");
+        setDriverStatus("online");
+        setCurrentRideId(null);
+      } else {
+        toast({
+          title: "Invalid PIN",
+          description: "Please check the parcel PIN and try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to verify parcel PIN",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPinVerifying(false);
+    }
   };
 
   const handleDeclineRide = () => {
@@ -319,20 +400,131 @@ export default function DriverPage() {
                   >
                     Confirm Pickup
                   </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={handleCompleteDropoff}
-                    data-testid="button-dropoff-complete"
-                  >
-                    Complete Dropoff
-                  </Button>
+                  {isParcelDelivery ? (
+                    <Button
+                      className="w-full"
+                      onClick={() => setShowParcelPinModal(true)}
+                      data-testid="button-deliver-parcel"
+                    >
+                      <Package className="h-4 w-4 mr-2" />
+                      Deliver Parcel
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={handleCompleteDropoff}
+                      data-testid="button-dropoff-complete"
+                    >
+                      Complete Dropoff
+                    </Button>
+                  )}
                 </div>
               </>
             )}
           </div>
         </div>
       </div>
+
+      <Dialog open={showSafetyPinModal} onOpenChange={setShowSafetyPinModal}>
+        <DialogContent data-testid="modal-safety-pin">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-primary" />
+              Verify Rider Safety PIN
+            </DialogTitle>
+            <DialogDescription>
+              Ask the rider for their safety PIN to confirm their identity before starting the trip.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Enter 4-digit PIN</label>
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="0000"
+                value={safetyPinInput}
+                onChange={(e) => setSafetyPinInput(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-2xl tracking-widest"
+                data-testid="input-safety-pin"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setShowSafetyPinModal(false);
+                  setSafetyPinInput("");
+                }}
+                data-testid="button-cancel-pin"
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleVerifySafetyPin}
+                disabled={safetyPinInput.length !== 4 || isPinVerifying}
+                data-testid="button-verify-safety-pin"
+              >
+                {isPinVerifying ? "Verifying..." : "Verify PIN"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showParcelPinModal} onOpenChange={setShowParcelPinModal}>
+        <DialogContent data-testid="modal-parcel-pin">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary" />
+              Confirm Parcel Delivery
+            </DialogTitle>
+            <DialogDescription>
+              Ask the recipient for their parcel PIN to confirm successful delivery.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Enter 4-digit Parcel PIN</label>
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="0000"
+                value={parcelPinInput}
+                onChange={(e) => setParcelPinInput(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-2xl tracking-widest"
+                data-testid="input-parcel-pin"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  setShowParcelPinModal(false);
+                  setParcelPinInput("");
+                }}
+                data-testid="button-cancel-parcel"
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleVerifyParcelPin}
+                disabled={parcelPinInput.length !== 4 || isPinVerifying}
+                data-testid="button-verify-parcel-pin"
+              >
+                {isPinVerifying ? "Verifying..." : "Confirm Delivery"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

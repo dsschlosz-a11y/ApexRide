@@ -11,6 +11,7 @@ export async function createRide(data: {
   vehicleType: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium";
   distance: string;
   paymentMethod: "cash" | "card";
+  serviceType?: "standard" | "parcel";
 }): Promise<Ride> {
   const response = await fetch("/api/rides", {
     method: "POST",
@@ -48,6 +49,36 @@ export async function acceptRide(rideId: string, driverId: string): Promise<Ride
 
   if (!response.ok) {
     throw new Error("Failed to accept ride");
+  }
+
+  return response.json();
+}
+
+export async function verifySafetyPin(rideId: string, pin: string): Promise<{ success: boolean; ride?: Ride }> {
+  const response = await fetch(`/api/rides/${rideId}/verify-safety-pin`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    return { success: false };
+  }
+
+  return response.json();
+}
+
+export async function verifyParcelPin(rideId: string, pin: string): Promise<{ success: boolean; ride?: Ride }> {
+  const response = await fetch(`/api/rides/${rideId}/verify-parcel-pin`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    return { success: false };
   }
 
   return response.json();
