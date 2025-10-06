@@ -47,6 +47,10 @@ export const rides = pgTable("rides", {
   dropoffLng: decimal("dropoff_lng", { precision: 10, scale: 7 }).notNull(),
   vehicleType: text("vehicle_type", { enum: ["ApexEconomy", "ApexGo", "ApexComfort", "ApexXL", "ApexPremium"] }).notNull(),
   status: text("status", { enum: ["requested", "accepted", "pickup", "enroute", "completed", "cancelled"] }).notNull().default("requested"),
+  serviceType: text("service_type", { enum: ["standard", "parcel"] }).notNull().default("standard"),
+  safetyPin: text("safety_pin"),
+  parcelPin: text("parcel_pin"),
+  pinStatus: text("pin_status", { enum: ["pending", "verified", "parcel_verified", "failed"] }).default("pending"),
   baseFare: decimal("base_fare", { precision: 10, scale: 2 }).notNull(),
   peakSurcharge: decimal("peak_surcharge", { precision: 10, scale: 2 }).notNull().default("0"),
   fare: decimal("fare", { precision: 10, scale: 2 }).notNull(),
@@ -79,6 +83,9 @@ export const insertRideSchema = createInsertSchema(rides).omit({
   fare: true,
   driverEarnings: true,
   platformFee: true,
+  safetyPin: true,
+  parcelPin: true,
+  pinStatus: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
