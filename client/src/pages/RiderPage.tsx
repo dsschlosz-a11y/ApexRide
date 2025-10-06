@@ -30,6 +30,7 @@ export default function RiderPage() {
   const [rideStatus, setRideStatus] = useState<RideStatus>("booking");
   const [selectedRideType, setSelectedRideType] = useState<"ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium">("ApexGo");
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"cash" | "card">("cash");
+  const [selectedServiceType, setSelectedServiceType] = useState<"standard" | "parcel">("standard");
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
   const [currentRide, setCurrentRide] = useState<Ride | null>(null);
@@ -37,6 +38,8 @@ export default function RiderPage() {
   const [assignedDriverUser, setAssignedDriverUser] = useState<User | null>(null);
   const [isCreatingRide, setIsCreatingRide] = useState(false);
   const [driverLocation, setDriverLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [safetyPin, setSafetyPin] = useState<string | null>(null);
+  const [parcelPin, setParcelPin] = useState<string | null>(null);
 
   const handleWebSocketMessage = useCallback((message: any) => {
     if (message.type === "ride_accepted" && currentRide && message.ride.id === currentRide.id) {
@@ -44,6 +47,12 @@ export default function RiderPage() {
       setAssignedDriver(message.driver);
       setAssignedDriverUser(message.driverUser);
       setRideStatus("active");
+      if (message.safetyPin) {
+        setSafetyPin(message.safetyPin);
+      }
+      if (message.parcelPin) {
+        setParcelPin(message.parcelPin);
+      }
       if (message.driver?.currentLat && message.driver?.currentLng) {
         setDriverLocation({
           lat: parseFloat(message.driver.currentLat),
@@ -60,6 +69,19 @@ export default function RiderPage() {
       setDriverLocation({
         lat: message.location.lat,
         lng: message.location.lng,
+      });
+    } else if (message.type === "safety_pin_verified" && currentRide && message.ride.id === currentRide.id) {
+      setCurrentRide(message.ride);
+      toast({
+        title: "Safety PIN Verified",
+        description: "Driver has confirmed your identity. Enjoy your ride!",
+      });
+    } else if (message.type === "parcel_delivered" && currentRide && message.ride.id === currentRide.id) {
+      setCurrentRide(message.ride);
+      setRideStatus("completed");
+      toast({
+        title: "Parcel Delivered",
+        description: "Your parcel has been successfully delivered!",
       });
     }
   }, [currentRide, toast]);
@@ -93,6 +115,7 @@ export default function RiderPage() {
         vehicleType: selectedRideType,
         distance: "12.5",
         paymentMethod: selectedPaymentMethod,
+        serviceType: selectedServiceType,
       });
       
       setCurrentRide(ride);
@@ -216,6 +239,30 @@ export default function RiderPage() {
                 <div>
                   <h2 className="text-xl font-semibold mb-4">Book a Ride</h2>
                   <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Service Type</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant={selectedServiceType === "standard" ? "default" : "outline"}
+                          onClick={() => setSelectedServiceType("standard")}
+                          className="w-full"
+                          data-testid="button-service-standard"
+                        >
+                          Standard Ride
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={selectedServiceType === "parcel" ? "default" : "outline"}
+                          onClick={() => setSelectedServiceType("parcel")}
+                          className="w-full"
+                          data-testid="button-service-parcel"
+                        >
+                          Parcel Delivery
+                        </Button>
+                      </div>
+                    </div>
+
                     <div className="relative">
                       <MapPin className="absolute left-3 top-3 h-5 w-5 text-primary" />
                       <Input
@@ -409,6 +456,38 @@ export default function RiderPage() {
                   onCall={() => console.log("Call driver")}
                   onMessage={() => console.log("Message driver")}
                 />
+
+                {safetyPin && (
+                  <Card className="p-4 bg-green-500/10 border-green-500/20">
+                    <div className="text-center space-y-2">
+                      <p className="text-sm font-medium text-green-700 dark:text-green-400">
+                        Safety PIN - Share with Driver
+                      </p>
+                      <p className="text-3xl font-bold tracking-wider" data-testid="text-safety-pin">
+                        {safetyPin}
+                      </p>
+                      <p className="text-xs text-green-600 dark:text-green-400/80">
+                        The driver will ask for this PIN to verify your identity
+                      </p>
+                    </div>
+                  </Card>
+                )}
+
+                {parcelPin && (
+                  <Card className="p-4 bg-blue-500/10 border-blue-500/20">
+                    <div className="text-center space-y-2">
+                      <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
+                        Parcel Delivery PIN
+                      </p>
+                      <p className="text-3xl font-bold tracking-wider" data-testid="text-parcel-pin">
+                        {parcelPin}
+                      </p>
+                      <p className="text-xs text-blue-600 dark:text-blue-400/80">
+                        Give this PIN to the driver after receiving your parcel
+                      </p>
+                    </div>
+                  </Card>
+                )}
 
                 <div>
                   <h3 className="font-semibold mb-3">Trip Progress</h3>
