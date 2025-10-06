@@ -1,5 +1,5 @@
 import { type User, type InsertUser, type Driver, type InsertDriver, type Ride, type InsertRide } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { randomUUID, randomInt, createHash } from "crypto";
 
 export interface IStorage {
   // User methods
@@ -25,6 +25,12 @@ export interface IStorage {
   getRidesByDriver(driverId: string): Promise<Ride[]>;
   getActiveRides(): Promise<Ride[]>;
   getAllRides(): Promise<Ride[]>;
+
+  // PIN methods
+  generateSafetyPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined>;
+  generateParcelPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined>;
+  verifySafetyPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }>;
+  verifyParcelPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }>;
 }
 
 export class MemStorage implements IStorage {
@@ -126,6 +132,8 @@ export class MemStorage implements IStorage {
       dekraRoadworthy: insertDriver.dekraRoadworthy,
       status: insertDriver.status || "pending",
       isOnline: insertDriver.isOnline || false,
+      currentLat: insertDriver.currentLat || null,
+      currentLng: insertDriver.currentLng || null,
       rating: "5.0",
       totalTrips: "0",
     };
@@ -176,6 +184,10 @@ export class MemStorage implements IStorage {
       dropoffLng: insertRide.dropoffLng,
       vehicleType: insertRide.vehicleType,
       status: insertRide.status || "requested",
+      serviceType: insertRide.serviceType || "standard",
+      safetyPin: null,
+      parcelPin: null,
+      pinStatus: "pending",
       baseFare: fareCalc.baseFare.toString(),
       peakSurcharge: fareCalc.peakSurcharge.toString(),
       fare: fareCalc.totalFare.toString(),
@@ -219,6 +231,86 @@ export class MemStorage implements IStorage {
 
   async getAllRides(): Promise<Ride[]> {
     return Array.from(this.rides.values());
+  }
+
+  // PIN helper methods
+  private generateRandomPin(): string {
+    return randomInt(1000, 9999).toString();
+  }
+
+  private hashPin(pin: string): string {
+    return createHash('sha256').update(pin).digest('hex');
+  }
+
+  async generateSafetyPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined> {
+    const ride = await this.getRide(rideId);
+    if (!ride) return undefined;
+
+    const plainPin = this.generateRandomPin();
+    const hashedPin = this.hashPin(plainPin);
+
+    const updated = await this.updateRide(rideId, { 
+      safetyPin: hashedPin,
+      pinStatus: "pending"
+    });
+
+    if (!updated) return undefined;
+    return { plainPin, ride: updated };
+  }
+
+  async generateParcelPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined> {
+    const ride = await this.getRide(rideId);
+    if (!ride) return undefined;
+
+    const plainPin = this.generateRandomPin();
+    const hashedPin = this.hashPin(plainPin);
+
+    const updated = await this.updateRide(rideId, { 
+      parcelPin: hashedPin
+    });
+
+    if (!updated) return undefined;
+    return { plainPin, ride: updated };
+  }
+
+  async verifySafetyPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }> {
+    const ride = await this.getRide(rideId);
+    if (!ride || !ride.safetyPin) {
+      return { success: false };
+    }
+
+    const hashedInput = this.hashPin(plainPin);
+    const isValid = hashedInput === ride.safetyPin;
+
+    if (isValid) {
+      const updated = await this.updateRide(rideId, { 
+        pinStatus: "verified"
+      });
+      return { success: true, ride: updated };
+    }
+
+    return { success: false };
+  }
+
+  async verifyParcelPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }> {
+    const ride = await this.getRide(rideId);
+    if (!ride || !ride.parcelPin) {
+      return { success: false };
+    }
+
+    const hashedInput = this.hashPin(plainPin);
+    const isValid = hashedInput === ride.parcelPin;
+
+    if (isValid) {
+      const updated = await this.updateRide(rideId, { 
+        pinStatus: "parcel_verified",
+        status: "completed",
+        completedAt: new Date()
+      });
+      return { success: true, ride: updated };
+    }
+
+    return { success: false };
   }
 }
 
