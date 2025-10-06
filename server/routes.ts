@@ -394,16 +394,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Ride not found" });
       }
 
+      // Generate safety PIN
+      const pinResult = await storage.generateSafetyPin(id);
+      const updatedRide = pinResult?.ride || ride;
+      const safetyPin = pinResult?.plainPin;
+
+      // Generate parcel PIN if this is a parcel delivery
+      let parcelPin: string | undefined;
+      if (updatedRide.serviceType === "parcel") {
+        const parcelPinResult = await storage.generateParcelPin(id);
+        parcelPin = parcelPinResult?.plainPin;
+      }
+
       // Get driver details
       const driver = await storage.getDriver(driverId);
       const driverUser = driver ? await storage.getUser(driver.userId) : null;
 
-      // Notify rider
-      sendToRider(ride.riderId, {
+      // Notify rider with safety PIN
+      sendToRider(updatedRide.riderId, {
         type: 'ride_accepted',
-        ride,
+        ride: updatedRide,
         driver,
-        driverUser
+        driverUser,
+        safetyPin,
+        parcelPin
+      });
+
+      // Notify driver (without PINs - driver will enter safety PIN)
+      sendToDriver(driverUser?.id || driverId, {
+        type: 'ride_assignment',
+        ride: updatedRide
       });
 
       // Notify other drivers that ride is taken
@@ -419,12 +439,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       broadcastToAdmins({
         type: 'ride_accepted',
-        ride
+        ride: updatedRide
       });
       
-      res.json(ride);
+      res.json(updatedRide);
     } catch (error) {
       res.status(500).json({ error: "Failed to accept ride" });
+    }
+  });
+
+  app.post("/api/rides/:id/verify-safety-pin", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { pin } = req.body;
+
+      if (!pin) {
+        return res.status(400).json({ error: "PIN is required" });
+      }
+
+      const result = await storage.verifySafetyPin(id, pin);
+
+      if (result.success && result.ride) {
+        // Notify rider that PIN was verified
+        sendToRider(result.ride.riderId, {
+          type: 'safety_pin_verified',
+          ride: result.ride
+        });
+
+        // Notify driver
+        if (result.ride.driverId) {
+          sendToDriver(result.ride.driverId, {
+            type: 'safety_pin_verified',
+            ride: result.ride
+          });
+        }
+
+        broadcastToAdmins({
+          type: 'safety_pin_verified',
+          ride: result.ride
+        });
+
+        res.json({ success: true, ride: result.ride });
+      } else {
+        res.status(400).json({ success: false, error: "Invalid PIN" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify safety PIN" });
+    }
+  });
+
+  app.post("/api/rides/:id/verify-parcel-pin", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { pin } = req.body;
+
+      if (!pin) {
+        return res.status(400).json({ error: "PIN is required" });
+      }
+
+      const result = await storage.verifyParcelPin(id, pin);
+
+      if (result.success && result.ride) {
+        // Notify rider that parcel was delivered
+        sendToRider(result.ride.riderId, {
+          type: 'parcel_delivered',
+          ride: result.ride
+        });
+
+        // Notify driver
+        if (result.ride.driverId) {
+          sendToDriver(result.ride.driverId, {
+            type: 'parcel_delivered',
+            ride: result.ride
+          });
+        }
+
+        broadcastToAdmins({
+          type: 'parcel_delivered',
+          ride: result.ride
+        });
+
+        res.json({ success: true, ride: result.ride });
+      } else {
+        res.status(400).json({ success: false, error: "Invalid PIN" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify parcel PIN" });
     }
   });
 
