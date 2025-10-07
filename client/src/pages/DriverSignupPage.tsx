@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4;
 
 export default function DriverSignupPage() {
   const [, setLocation] = useLocation();
@@ -58,6 +58,14 @@ export default function DriverSignupPage() {
     dekraRoadworthy: false,
   });
 
+  const [bankingData, setBankingData] = useState({
+    bankName: "",
+    accountHolderName: "",
+    accountNumber: "",
+    accountType: "savings" as "savings" | "cheque",
+    branchCode: "",
+  });
+
   const handleFileUpload = (field: keyof typeof documents, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -72,7 +80,7 @@ export default function DriverSignupPage() {
   };
 
   const handleNextStep = () => {
-    if (currentStep < 3) {
+    if (currentStep < 4) {
       setCurrentStep((currentStep + 1) as Step);
     }
   };
@@ -96,6 +104,7 @@ export default function DriverSignupPage() {
         userId: user.id,
         ...vehicleData,
         ...documents,
+        ...bankingData,
         status: "pending",
         isOnline: false,
       });
@@ -119,6 +128,7 @@ export default function DriverSignupPage() {
   const isStep1Valid = accountData.name && accountData.email && accountData.username && accountData.password && accountData.phone;
   const isStep2Valid = vehicleData.vehicleMake && vehicleData.vehicleModel && vehicleData.vehicleYear && vehicleData.licensePlate;
   const isStep3Valid = uploadedFiles.driversLicense && uploadedFiles.vehicleRegistration && uploadedFiles.vehicleInsurance && uploadedFiles.operatingPermit && uploadedFiles.dekraRoadworthy;
+  const isStep4Valid = bankingData.bankName && bankingData.accountHolderName && bankingData.accountNumber && bankingData.branchCode;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -135,13 +145,13 @@ export default function DriverSignupPage() {
           <div>
             <h1 className="text-2xl font-bold">Become a Driver</h1>
             <p className="text-sm text-muted-foreground">
-              Step {currentStep} of 3: {currentStep === 1 ? "Account Information" : currentStep === 2 ? "Vehicle Details" : "Documents"}
+              Step {currentStep} of 4: {currentStep === 1 ? "Account Information" : currentStep === 2 ? "Vehicle Details" : currentStep === 3 ? "Documents" : "Banking Details"}
             </p>
           </div>
         </div>
 
         <div className="flex gap-2 mb-6">
-          {[1, 2, 3].map((step) => (
+          {[1, 2, 3, 4].map((step) => (
             <div
               key={step}
               className={`flex-1 h-2 rounded-full ${
@@ -416,6 +426,104 @@ export default function DriverSignupPage() {
           </div>
         )}
 
+        {currentStep === 4 && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="bankName">Bank Name</Label>
+              <Select
+                value={bankingData.bankName}
+                onValueChange={(value) =>
+                  setBankingData({ ...bankingData, bankName: value })
+                }
+              >
+                <SelectTrigger id="bankName" data-testid="select-bank-name">
+                  <SelectValue placeholder="Select your bank" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Standard Bank">Standard Bank</SelectItem>
+                  <SelectItem value="ABSA">ABSA</SelectItem>
+                  <SelectItem value="FNB">First National Bank (FNB)</SelectItem>
+                  <SelectItem value="Nedbank">Nedbank</SelectItem>
+                  <SelectItem value="Capitec">Capitec Bank</SelectItem>
+                  <SelectItem value="Discovery Bank">Discovery Bank</SelectItem>
+                  <SelectItem value="TymeBank">TymeBank</SelectItem>
+                  <SelectItem value="African Bank">African Bank</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountHolderName">Account Holder Name</Label>
+              <Input
+                id="accountHolderName"
+                placeholder="Full name as per bank account"
+                value={bankingData.accountHolderName}
+                onChange={(e) =>
+                  setBankingData({ ...bankingData, accountHolderName: e.target.value })
+                }
+                required
+                data-testid="input-account-holder"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountType">Account Type</Label>
+              <Select
+                value={bankingData.accountType}
+                onValueChange={(value: "savings" | "cheque") =>
+                  setBankingData({ ...bankingData, accountType: value })
+                }
+              >
+                <SelectTrigger id="accountType" data-testid="select-account-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="savings">Savings Account</SelectItem>
+                  <SelectItem value="cheque">Cheque/Current Account</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountNumber">Account Number</Label>
+              <Input
+                id="accountNumber"
+                placeholder="Account number"
+                value={bankingData.accountNumber}
+                onChange={(e) =>
+                  setBankingData({ ...bankingData, accountNumber: e.target.value })
+                }
+                required
+                data-testid="input-account-number"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="branchCode">Branch Code</Label>
+              <Input
+                id="branchCode"
+                placeholder="6-digit branch code"
+                value={bankingData.branchCode}
+                onChange={(e) =>
+                  setBankingData({ ...bankingData, branchCode: e.target.value })
+                }
+                required
+                data-testid="input-branch-code"
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter your bank branch code (usually 6 digits)
+              </p>
+            </div>
+
+            <Card className="p-4 bg-muted">
+              <div className="text-sm text-muted-foreground">
+                <p className="font-semibold text-foreground mb-2">Banking Information</p>
+                <p>Your banking details will be used for driver payouts. Ensure all information is accurate to avoid payment delays.</p>
+              </div>
+            </Card>
+          </div>
+        )}
+
         <div className="flex gap-3 mt-6">
           {currentStep > 1 && (
             <Button
@@ -428,13 +536,14 @@ export default function DriverSignupPage() {
             </Button>
           )}
 
-          {currentStep < 3 ? (
+          {currentStep < 4 ? (
             <Button
               className="ml-auto"
               onClick={handleNextStep}
               disabled={
                 (currentStep === 1 && !isStep1Valid) ||
-                (currentStep === 2 && !isStep2Valid)
+                (currentStep === 2 && !isStep2Valid) ||
+                (currentStep === 3 && !isStep3Valid)
               }
               data-testid="button-next"
             >
@@ -445,7 +554,7 @@ export default function DriverSignupPage() {
             <Button
               className="ml-auto"
               onClick={handleSubmit}
-              disabled={!isStep3Valid || isSubmitting}
+              disabled={!isStep4Valid || isSubmitting}
               data-testid="button-submit"
             >
               {isSubmitting ? "Submitting..." : "Submit Application"}
