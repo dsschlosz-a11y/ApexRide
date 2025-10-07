@@ -8,6 +8,7 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 - **Driver App**: Accept ride requests, manage earnings, and track trips
 - **Admin Panel**: Oversee driver management, monitor active rides, and view analytics
 - **Real-time Updates**: WebSocket-based communication for live ride matching and status updates
+- **Live Interactive Maps**: Google Maps integration for both riders and drivers showing pickup/dropoff locations and real-time driver tracking
 - **Fixed Pricing**: No surge pricing - riders see upfront what they pay
 - **Payment Options**: Cash or card payment methods
 - **Dedicated Signup Flows**: Separate signup processes for riders and drivers with comprehensive onboarding
@@ -180,7 +181,7 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - **Safety PIN Verification System**: Implemented 4-digit PIN verification to match riders and drivers before starting trips. When a driver accepts a ride, a safety PIN is generated and sent to the rider. The driver must enter this PIN (provided by the rider) to verify identity before starting the trip.
 - **Parcel Delivery Service**: Added parcel delivery option as a service type. Riders can select "Parcel Delivery" when booking. For parcel rides, an additional parcel PIN is generated and given to the rider, who provides it to the driver upon successful delivery to confirm the parcel was received.
 - **PIN Security**: All PINs are hashed using SHA-256 before storage. Plain-text PINs are only transmitted once via secure WebSocket to the rider and are never logged or stored.
-- **Live Map Tracking**: Integrated Google Maps for real-time trip tracking showing pickup, dropoff, and driver locations with automatic bounds fitting
+- **Live Map Tracking**: Integrated Google Maps for both riders and drivers with real-time trip tracking showing pickup, dropoff, and driver locations with automatic bounds fitting
 - **Peak Period Surcharge**: Implemented 25% surcharge during peak hours (Mon-Fri, 7-9am & 5-7pm) with transparent fare breakdown
 - **Driver Commission System**: Fixed 75% commission for drivers, 25% platform fee, with automatic calculation and tracking
 - **Expanded Vehicle Types**: Added ApexEconomy (R35) and ApexPremium (R95) vehicle classes, bringing total to 5 vehicle types with pricing from R35 to R95

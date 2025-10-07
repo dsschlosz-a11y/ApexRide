@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { MapPlaceholder } from "@/components/MapPlaceholder";
+import { LiveMap } from "@/components/LiveMap";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -358,8 +358,15 @@ export default function DriverPage() {
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <div className="flex-1 relative">
-          <MapPlaceholder
-            pickupLocation={currentRide ? { lat: parseFloat(currentRide.pickupLat), lng: parseFloat(currentRide.pickupLng) } : undefined}
+          <LiveMap
+            pickupLocation={(currentRide || pendingRideRequest) ? { 
+              lat: parseFloat((currentRide || pendingRideRequest)!.pickupLat), 
+              lng: parseFloat((currentRide || pendingRideRequest)!.pickupLng) 
+            } : undefined}
+            dropoffLocation={(currentRide || pendingRideRequest) ? { 
+              lat: parseFloat((currentRide || pendingRideRequest)!.dropoffLat), 
+              lng: parseFloat((currentRide || pendingRideRequest)!.dropoffLng) 
+            } : undefined}
             driverLocation={{ lat: -33.9200, lng: 18.4500 }}
             className="h-full"
           />
