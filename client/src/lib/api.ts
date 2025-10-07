@@ -137,3 +137,33 @@ export async function getStats() {
 
   return response.json();
 }
+
+export async function getDriverRides(driverId: string): Promise<Ride[]> {
+  const response = await fetch(`/api/rides/driver/${driverId}`);
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch driver rides");
+  }
+
+  return response.json();
+}
+
+export async function updateDriverBanking(driverId: string, bankingDetails: {
+  bankName: string;
+  accountHolderName: string;
+  accountNumber: string;
+  accountType: string;
+  branchCode: string;
+}): Promise<Driver> {
+  const response = await fetch(`/api/drivers/${driverId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bankingDetails),
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to update banking details");
+  }
+
+  return response.json();
+}
