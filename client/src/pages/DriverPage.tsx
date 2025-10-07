@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { MapPlaceholder } from "@/components/MapPlaceholder";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,9 +9,21 @@ import { Switch } from "@/components/ui/switch";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { verifySafetyPin, verifyParcelPin } from "@/lib/api";
+import { useWebSocket } from "@/lib/useWebSocket";
+import { 
+  verifySafetyPin, 
+  verifyParcelPin, 
+  updateDriverStatus, 
+  getDriverRides,
+  updateDriverBanking,
+  acceptRide as acceptRideApi
+} from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
+import type { Ride } from "@shared/schema";
 import {
   DollarSign,
   Navigation,
@@ -20,44 +33,158 @@ import {
   TrendingUp,
   Shield,
   Package,
+  CreditCard,
+  Building2,
 } from "lucide-react";
 
 type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
 
 export default function DriverPage() {
   const [, setLocation] = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, driver } = useAuth();
   const { toast } = useToast();
   const [driverStatus, setDriverStatus] = useState<DriverStatus>("offline");
   const [isOnline, setIsOnline] = useState(false);
   const [showSafetyPinModal, setShowSafetyPinModal] = useState(false);
   const [showParcelPinModal, setShowParcelPinModal] = useState(false);
+  const [showBankingModal, setShowBankingModal] = useState(false);
   const [safetyPinInput, setSafetyPinInput] = useState("");
   const [parcelPinInput, setParcelPinInput] = useState("");
-  const [currentRideId, setCurrentRideId] = useState<string | null>(null);
+  const [currentRide, setCurrentRide] = useState<Ride | null>(null);
   const [isPinVerifying, setIsPinVerifying] = useState(false);
-  const [isParcelDelivery, setIsParcelDelivery] = useState(false);
+  const [pendingRideRequest, setPendingRideRequest] = useState<Ride | null>(null);
+  
+  // Banking details form
+  const [bankingForm, setBankingForm] = useState({
+    bankName: driver?.bankName || "",
+    accountHolderName: driver?.accountHolderName || "",
+    accountNumber: driver?.accountNumber || "",
+    accountType: (driver?.accountType || "savings") as "savings" | "cheque",
+    branchCode: driver?.branchCode || "",
+  });
+
+  // Fetch driver rides
+  const { data: rides = [] } = useQuery<Ride[]>({
+    queryKey: ['/api/rides/driver', driver?.userId],
+    enabled: !!driver?.userId,
+    queryFn: () => getDriverRides(driver!.userId),
+  });
+
+  // Calculate today's earnings
+  const todayEarnings = rides
+    .filter((ride) => {
+      if (ride.status !== "completed" || !ride.completedAt) return false;
+      const completedDate = new Date(ride.completedAt);
+      const today = new Date();
+      return (
+        completedDate.getDate() === today.getDate() &&
+        completedDate.getMonth() === today.getMonth() &&
+        completedDate.getFullYear() === today.getFullYear()
+      );
+    })
+    .reduce((sum, ride) => sum + parseFloat(ride.driverEarnings || "0"), 0);
+
+  const todayTrips = rides.filter((ride) => {
+    if (ride.status !== "completed" || !ride.completedAt) return false;
+    const completedDate = new Date(ride.completedAt);
+    const today = new Date();
+    return (
+      completedDate.getDate() === today.getDate() &&
+      completedDate.getMonth() === today.getMonth() &&
+      completedDate.getFullYear() === today.getFullYear()
+    );
+  }).length;
+
+  // WebSocket for real-time updates
+  useWebSocket({
+    userId: user?.id,
+    role: user?.role as 'driver',
+    onMessage: (message) => {
+      switch (message.type) {
+        case 'new_ride_request':
+          setPendingRideRequest(message.ride);
+          setDriverStatus("ride-request");
+          toast({
+            title: "New Ride Request",
+            description: "You have a new ride request!",
+          });
+          break;
+        case 'ride_taken':
+          if (pendingRideRequest?.id === message.rideId) {
+            setPendingRideRequest(null);
+            setDriverStatus("online");
+            toast({
+              title: "Ride Taken",
+              description: "Another driver accepted this ride.",
+            });
+          }
+          break;
+        case 'ride_updated':
+          queryClient.invalidateQueries({ queryKey: ['/api/rides/driver', driver?.userId] });
+          break;
+      }
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: (isOnline: boolean) => updateDriverStatus(driver!.id, isOnline),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/drivers'] });
+    },
+  });
+
+  const updateBankingMutation = useMutation({
+    mutationFn: () => updateDriverBanking(driver!.id, bankingForm),
+    onSuccess: () => {
+      toast({
+        title: "Banking Details Updated",
+        description: "Your banking information has been saved successfully.",
+      });
+      setShowBankingModal(false);
+      queryClient.invalidateQueries({ queryKey: ['/api/drivers'] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update banking details.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleGoOnline = (checked: boolean) => {
     setIsOnline(checked);
     setDriverStatus(checked ? "online" : "offline");
-    console.log(checked ? "Driver went online" : "Driver went offline");
+    if (driver) {
+      updateStatusMutation.mutate(checked);
+    }
   };
 
-  const handleAcceptRide = () => {
-    console.log("Accept ride");
-    setCurrentRideId("demo-ride-123");
-    setIsParcelDelivery(Math.random() > 0.5);
-    setShowSafetyPinModal(true);
-    setDriverStatus("active-ride");
+  const handleAcceptRide = async () => {
+    if (!pendingRideRequest || !driver) return;
+    
+    try {
+      const acceptedRide = await acceptRideApi(pendingRideRequest.id, driver.id);
+      setCurrentRide(acceptedRide);
+      setPendingRideRequest(null);
+      setShowSafetyPinModal(true);
+      setDriverStatus("active-ride");
+      queryClient.invalidateQueries({ queryKey: ['/api/rides/driver', driver.userId] });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to accept ride",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleVerifySafetyPin = async () => {
-    if (!currentRideId || !safetyPinInput) return;
+    if (!currentRide || !safetyPinInput) return;
     
     setIsPinVerifying(true);
     try {
-      const result = await verifySafetyPin(currentRideId, safetyPinInput);
+      const result = await verifySafetyPin(currentRide.id, safetyPinInput);
       if (result.success) {
         toast({
           title: "PIN Verified",
@@ -65,6 +192,10 @@ export default function DriverPage() {
         });
         setShowSafetyPinModal(false);
         setSafetyPinInput("");
+        if (result.ride) {
+          setCurrentRide(result.ride);
+        }
+        queryClient.invalidateQueries({ queryKey: ['/api/rides/driver', driver?.userId] });
       } else {
         toast({
           title: "Invalid PIN",
@@ -84,11 +215,11 @@ export default function DriverPage() {
   };
 
   const handleVerifyParcelPin = async () => {
-    if (!currentRideId || !parcelPinInput) return;
+    if (!currentRide || !parcelPinInput) return;
     
     setIsPinVerifying(true);
     try {
-      const result = await verifyParcelPin(currentRideId, parcelPinInput);
+      const result = await verifyParcelPin(currentRide.id, parcelPinInput);
       if (result.success) {
         toast({
           title: "Parcel Delivered",
@@ -97,7 +228,8 @@ export default function DriverPage() {
         setShowParcelPinModal(false);
         setParcelPinInput("");
         setDriverStatus("online");
-        setCurrentRideId(null);
+        setCurrentRide(null);
+        queryClient.invalidateQueries({ queryKey: ['/api/rides/driver', driver?.userId] });
       } else {
         toast({
           title: "Invalid PIN",
@@ -117,17 +249,14 @@ export default function DriverPage() {
   };
 
   const handleDeclineRide = () => {
-    console.log("Decline ride");
+    setPendingRideRequest(null);
     setDriverStatus("online");
-  };
-
-  const handleCompletePickup = () => {
-    console.log("Passenger picked up");
   };
 
   const handleCompleteDropoff = () => {
-    console.log("Trip completed");
     setDriverStatus("online");
+    setCurrentRide(null);
+    queryClient.invalidateQueries({ queryKey: ['/api/rides/driver', driver?.userId] });
   };
 
   if (!isAuthenticated) {
@@ -184,6 +313,36 @@ export default function DriverPage() {
     );
   }
 
+  if (!driver) {
+    return (
+      <div className="flex flex-col h-screen bg-background">
+        <header className="flex items-center justify-between p-4 border-b">
+          <h1 className="text-2xl font-semibold">ApexRide Driver</h1>
+          <ThemeToggle />
+        </header>
+
+        <div className="flex-1 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-8 text-center space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Driver Profile Required</h2>
+              <p className="text-muted-foreground">
+                Complete your driver profile to start accepting rides
+              </p>
+            </div>
+
+            <Button
+              className="w-full"
+              onClick={() => setLocation("/driver/signup")}
+              data-testid="button-complete-profile"
+            >
+              Complete Driver Profile
+            </Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center justify-between p-4 border-b">
@@ -194,7 +353,7 @@ export default function DriverPage() {
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <div className="flex-1 relative">
           <MapPlaceholder
-            pickupLocation={driverStatus === "active-ride" ? { lat: -33.9249, lng: 18.4241 } : undefined}
+            pickupLocation={currentRide ? { lat: parseFloat(currentRide.pickupLat), lng: parseFloat(currentRide.pickupLng) } : undefined}
             driverLocation={{ lat: -33.9200, lng: 18.4500 }}
             className="h-full"
           />
@@ -228,7 +387,7 @@ export default function DriverPage() {
                   <span className="text-sm">Today's Earnings</span>
                 </div>
                 <p className="text-2xl font-semibold" data-testid="text-today-earnings">
-                  R342.50
+                  R{todayEarnings.toFixed(2)}
                 </p>
               </Card>
               <Card className="p-4">
@@ -237,10 +396,27 @@ export default function DriverPage() {
                   <span className="text-sm">Trips Today</span>
                 </div>
                 <p className="text-2xl font-semibold" data-testid="text-today-trips">
-                  8
+                  {todayTrips}
                 </p>
               </Card>
             </div>
+
+            <Card className="p-4">
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setShowBankingModal(true)}
+                data-testid="button-banking-details"
+              >
+                <CreditCard className="h-4 w-4 mr-2" />
+                {driver.bankName ? "Update Banking Details" : "Add Banking Details"}
+              </Button>
+              {driver.bankName && (
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  {driver.bankName} - {driver.accountType}
+                </p>
+              )}
+            </Card>
 
             {driverStatus === "offline" && (
               <Card className="p-6">
@@ -266,18 +442,11 @@ export default function DriverPage() {
                       You'll be notified when a ride request comes in
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDriverStatus("ride-request")}
-                    data-testid="button-simulate-request"
-                  >
-                    Simulate Ride Request
-                  </Button>
                 </div>
               </Card>
             )}
 
-            {driverStatus === "ride-request" && (
+            {driverStatus === "ride-request" && pendingRideRequest && (
               <>
                 <h2 className="text-xl font-semibold">New Ride Request</h2>
                 <Card className="p-4 space-y-4">
@@ -286,8 +455,10 @@ export default function DriverPage() {
                       <User className="h-6 w-6" />
                     </div>
                     <div>
-                      <p className="font-semibold">Sarah Johnson</p>
-                      <p className="text-sm text-muted-foreground">4.8 rating</p>
+                      <p className="font-semibold">Ride Request</p>
+                      <p className="text-sm text-muted-foreground">
+                        {pendingRideRequest.serviceType === "parcel" ? "Parcel Delivery" : "Passenger Ride"}
+                      </p>
                     </div>
                   </div>
 
@@ -297,10 +468,7 @@ export default function DriverPage() {
                       <div>
                         <p className="text-sm font-medium">Pickup</p>
                         <p className="text-sm text-muted-foreground">
-                          V&A Waterfront, Cape Town
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          2.3 km away
+                          {pendingRideRequest.pickupLocation}
                         </p>
                       </div>
                     </div>
@@ -309,15 +477,20 @@ export default function DriverPage() {
                       <div>
                         <p className="text-sm font-medium">Dropoff</p>
                         <p className="text-sm text-muted-foreground">
-                          Stellenbosch Central
+                          {pendingRideRequest.dropoffLocation}
                         </p>
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-3 border-t">
-                    <p className="text-2xl font-semibold">R45.00</p>
-                    <p className="text-sm text-muted-foreground">Estimated fare</p>
+                    <div className="flex justify-between items-baseline mb-1">
+                      <p className="text-sm text-muted-foreground">Your earnings</p>
+                      <p className="text-2xl font-semibold">R{parseFloat(pendingRideRequest.driverEarnings).toFixed(2)}</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Total fare: R{parseFloat(pendingRideRequest.fare).toFixed(2)}
+                    </p>
                   </div>
                 </Card>
 
@@ -341,18 +514,24 @@ export default function DriverPage() {
               </>
             )}
 
-            {driverStatus === "active-ride" && (
+            {driverStatus === "active-ride" && currentRide && (
               <>
                 <h2 className="text-xl font-semibold">Active Trip</h2>
                 <Card className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-                        <User className="h-6 w-6" />
+                        {currentRide.serviceType === "parcel" ? (
+                          <Package className="h-6 w-6" />
+                        ) : (
+                          <User className="h-6 w-6" />
+                        )}
                       </div>
                       <div>
-                        <p className="font-semibold">Sarah Johnson</p>
-                        <p className="text-sm text-muted-foreground">4.8 rating</p>
+                        <p className="font-semibold">
+                          {currentRide.serviceType === "parcel" ? "Parcel Delivery" : "Passenger Trip"}
+                        </p>
+                        <p className="text-sm text-muted-foreground">{currentRide.vehicleType}</p>
                       </div>
                     </div>
                     <Button
@@ -370,37 +549,31 @@ export default function DriverPage() {
                       <div className="flex-1">
                         <p className="text-sm font-medium">Pickup Location</p>
                         <p className="text-sm text-muted-foreground">
-                          V&A Waterfront, Cape Town
+                          {currentRide.pickupLocation}
                         </p>
                       </div>
-                      <Badge>2 min</Badge>
                     </div>
                     <div className="flex items-start gap-2">
                       <Navigation className="h-5 w-5 mt-0.5 text-destructive" />
                       <div className="flex-1">
                         <p className="text-sm font-medium">Dropoff Location</p>
                         <p className="text-sm text-muted-foreground">
-                          Stellenbosch Central
+                          {currentRide.dropoffLocation}
                         </p>
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-3 border-t">
-                    <p className="text-2xl font-semibold">R45.00</p>
-                    <p className="text-sm text-muted-foreground">Trip fare</p>
+                    <div className="flex justify-between items-baseline">
+                      <p className="text-sm text-muted-foreground">Your earnings</p>
+                      <p className="text-2xl font-semibold">R{parseFloat(currentRide.driverEarnings).toFixed(2)}</p>
+                    </div>
                   </div>
                 </Card>
 
                 <div className="space-y-3">
-                  <Button
-                    className="w-full"
-                    onClick={handleCompletePickup}
-                    data-testid="button-pickup-complete"
-                  >
-                    Confirm Pickup
-                  </Button>
-                  {isParcelDelivery ? (
+                  {currentRide.serviceType === "parcel" ? (
                     <Button
                       className="w-full"
                       onClick={() => setShowParcelPinModal(true)}
@@ -520,6 +693,112 @@ export default function DriverPage() {
                 data-testid="button-verify-parcel-pin"
               >
                 {isPinVerifying ? "Verifying..." : "Confirm Delivery"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showBankingModal} onOpenChange={setShowBankingModal}>
+        <DialogContent data-testid="modal-banking-details">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-primary" />
+              Banking Details
+            </DialogTitle>
+            <DialogDescription>
+              Update your banking information for receiving payments
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="bankName">Bank Name</Label>
+              <Select
+                value={bankingForm.bankName}
+                onValueChange={(value) => setBankingForm({ ...bankingForm, bankName: value })}
+              >
+                <SelectTrigger id="bankName" data-testid="select-bank-name">
+                  <SelectValue placeholder="Select your bank" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Standard Bank">Standard Bank</SelectItem>
+                  <SelectItem value="First National Bank (FNB)">First National Bank (FNB)</SelectItem>
+                  <SelectItem value="ABSA">ABSA</SelectItem>
+                  <SelectItem value="Nedbank">Nedbank</SelectItem>
+                  <SelectItem value="Capitec Bank">Capitec Bank</SelectItem>
+                  <SelectItem value="African Bank">African Bank</SelectItem>
+                  <SelectItem value="Investec">Investec</SelectItem>
+                  <SelectItem value="Discovery Bank">Discovery Bank</SelectItem>
+                  <SelectItem value="TymeBank">TymeBank</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountHolderName">Account Holder Name</Label>
+              <Input
+                id="accountHolderName"
+                value={bankingForm.accountHolderName}
+                onChange={(e) => setBankingForm({ ...bankingForm, accountHolderName: e.target.value })}
+                placeholder="Full name as per bank account"
+                data-testid="input-account-holder"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountType">Account Type</Label>
+              <Select
+                value={bankingForm.accountType}
+                onValueChange={(value) => setBankingForm({ ...bankingForm, accountType: value as "savings" | "cheque" })}
+              >
+                <SelectTrigger id="accountType" data-testid="select-account-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="savings">Savings</SelectItem>
+                  <SelectItem value="cheque">Cheque</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountNumber">Account Number</Label>
+              <Input
+                id="accountNumber"
+                value={bankingForm.accountNumber}
+                onChange={(e) => setBankingForm({ ...bankingForm, accountNumber: e.target.value.replace(/\D/g, "") })}
+                placeholder="Enter account number"
+                data-testid="input-account-number"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="branchCode">Branch Code</Label>
+              <Input
+                id="branchCode"
+                value={bankingForm.branchCode}
+                onChange={(e) => setBankingForm({ ...bankingForm, branchCode: e.target.value.replace(/\D/g, "") })}
+                placeholder="Enter branch code"
+                data-testid="input-branch-code"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowBankingModal(false)}
+                data-testid="button-cancel-banking"
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => updateBankingMutation.mutate()}
+                disabled={!bankingForm.bankName || !bankingForm.accountHolderName || !bankingForm.accountNumber || !bankingForm.branchCode}
+                data-testid="button-save-banking"
+              >
+                {updateBankingMutation.isPending ? "Saving..." : "Save Details"}
               </Button>
             </div>
           </div>
