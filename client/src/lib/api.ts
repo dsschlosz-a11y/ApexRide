@@ -155,7 +155,7 @@ export async function updateDriverBanking(driverId: string, bankingDetails: {
   accountType: string;
   branchCode: string;
 }): Promise<Driver> {
-  const response = await fetch(`/api/drivers/${driverId}`, {
+  const response = await fetch(`/api/drivers/${driverId}/banking`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(bankingDetails),

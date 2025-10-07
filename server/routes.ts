@@ -273,6 +273,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/drivers/:id/banking", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { bankName, accountHolderName, accountNumber, accountType, branchCode } = req.body;
+      
+      // Verify user is authenticated and updating their own driver profile
+      if (!req.session.user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const driver = await storage.getDriver(id);
+      if (!driver) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+
+      // Ensure driver can only update their own banking details
+      if (driver.userId !== req.session.user.id && req.session.user.role !== "admin") {
+        return res.status(403).json({ error: "Unauthorized" });
+      }
+      
+      const updatedDriver = await storage.updateDriver(id, {
+        bankName,
+        accountHolderName,
+        accountNumber,
+        accountType,
+        branchCode
+      });
+      
+      if (!updatedDriver) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+
+      res.json(updatedDriver);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update banking details" });
+    }
+  });
+
   // Ride routes
   app.post("/api/rides", async (req, res) => {
     try {
