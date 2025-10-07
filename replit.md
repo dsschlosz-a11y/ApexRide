@@ -159,7 +159,14 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
   - **Operating permit** (image or PDF)
   - **DEKRA roadworthy certificate** (image or PDF)
   
-- All documents are required for driver application submission
+  **Step 4 - Banking Details:**
+  - Bank name (major South African banks supported)
+  - Account holder name
+  - Account type (Savings/Cheque)
+  - Account number
+  - Branch code
+  
+- All documents and banking information are required for driver application submission
 - Driver applications start with "pending" status and require admin approval
 - After signup, drivers are logged in but must wait for admin approval before going online
 
@@ -169,6 +176,7 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Driver Banking for Payouts**: Added comprehensive banking information collection during driver signup (Step 4) including bank name, account holder, account type, account number, and branch code. Admin panel displays banking details in a modal with UI-level masked account numbers (showing first 2 and last 3 digits). **Security Note**: For production use, implement server-side masking to prevent full account numbers from being transmitted in API responses.
 - **Safety PIN Verification System**: Implemented 4-digit PIN verification to match riders and drivers before starting trips. When a driver accepts a ride, a safety PIN is generated and sent to the rider. The driver must enter this PIN (provided by the rider) to verify identity before starting the trip.
 - **Parcel Delivery Service**: Added parcel delivery option as a service type. Riders can select "Parcel Delivery" when booking. For parcel rides, an additional parcel PIN is generated and given to the rider, who provides it to the driver upon successful delivery to confirm the parcel was received.
 - **PIN Security**: All PINs are hashed using SHA-256 before storage. Plain-text PINs are only transmitted once via secure WebSocket to the rider and are never logged or stored.

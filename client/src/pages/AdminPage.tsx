@@ -8,19 +8,39 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Car,
   Users,
   DollarSign,
   TrendingUp,
   Search,
   ShieldAlert,
+  Building2,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+const maskAccountNumber = (accountNumber: string) => {
+  if (!accountNumber || accountNumber.length < 4) return accountNumber;
+  const firstTwo = accountNumber.substring(0, 2);
+  const lastThree = accountNumber.substring(accountNumber.length - 3);
+  const maskedMiddle = 'x'.repeat(Math.max(accountNumber.length - 5, 4));
+  return `${firstTwo}${maskedMiddle}${lastThree}`;
+};
 
 export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [showDriverModal, setShowDriverModal] = useState(false);
+  const [selectedDriver, setSelectedDriver] = useState<any>(null);
   const { user, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -59,6 +79,11 @@ export default function AdminPage() {
       status: "active" as const,
       totalTrips: "234",
       rating: "4.8",
+      bankName: "FNB",
+      accountHolderName: "Sipho Dlamini",
+      accountNumber: "6212345678789",
+      accountType: "savings",
+      branchCode: "250655",
     },
     {
       id: "2",
@@ -69,6 +94,11 @@ export default function AdminPage() {
       status: "pending" as const,
       totalTrips: "0",
       rating: "0.0",
+      bankName: "Standard Bank",
+      accountHolderName: "Thandi Nkosi",
+      accountNumber: "1098765432456",
+      accountType: "cheque",
+      branchCode: "051001",
     },
     {
       id: "3",
@@ -79,6 +109,11 @@ export default function AdminPage() {
       status: "active" as const,
       totalTrips: "156",
       rating: "4.9",
+      bankName: "Capitec",
+      accountHolderName: "Johan van der Merwe",
+      accountNumber: "1456789012234",
+      accountType: "savings",
+      branchCode: "470010",
     },
   ];
 
@@ -192,7 +227,11 @@ export default function AdminPage() {
                 drivers={mockDrivers}
                 onApprove={(id) => console.log("Approve driver:", id)}
                 onSuspend={(id) => console.log("Suspend driver:", id)}
-                onView={(id) => console.log("View driver:", id)}
+                onView={(id) => {
+                  const driver = mockDrivers.find(d => d.id === id);
+                  setSelectedDriver(driver);
+                  setShowDriverModal(true);
+                }}
               />
             </TabsContent>
 
@@ -210,6 +249,109 @@ export default function AdminPage() {
           </Tabs>
         </div>
       </div>
+
+      <Dialog open={showDriverModal} onOpenChange={setShowDriverModal}>
+        <DialogContent className="max-w-2xl" data-testid="modal-driver-details">
+          <DialogHeader>
+            <DialogTitle>Driver Details</DialogTitle>
+            <DialogDescription>
+              Complete driver information including banking details for payouts
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedDriver && (
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <h3 className="font-semibold text-sm text-muted-foreground">Personal Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Name</p>
+                    <p className="font-medium" data-testid="text-driver-name">{selectedDriver.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Email</p>
+                    <p className="font-medium" data-testid="text-driver-email">{selectedDriver.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Status</p>
+                    <Badge
+                      variant={
+                        selectedDriver.status === "active"
+                          ? "default"
+                          : selectedDriver.status === "pending"
+                          ? "secondary"
+                          : "destructive"
+                      }
+                      data-testid="badge-driver-status"
+                    >
+                      {selectedDriver.status}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Rating</p>
+                    <p className="font-medium" data-testid="text-driver-rating">{selectedDriver.rating} ⭐</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="font-semibold text-sm text-muted-foreground">Vehicle Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Vehicle</p>
+                    <p className="font-medium" data-testid="text-driver-vehicle">{selectedDriver.vehicle}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">License Plate</p>
+                    <p className="font-medium" data-testid="text-driver-plate">{selectedDriver.licensePlate}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Trips</p>
+                    <p className="font-medium" data-testid="text-driver-trips">{selectedDriver.totalTrips}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                  <h3 className="font-semibold text-sm text-muted-foreground">Banking Information</h3>
+                </div>
+                <Card className="p-4 bg-muted">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Bank Name</p>
+                      <p className="font-medium" data-testid="text-bank-name">{selectedDriver.bankName}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Account Holder</p>
+                      <p className="font-medium" data-testid="text-account-holder">{selectedDriver.accountHolderName}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Account Type</p>
+                      <p className="font-medium capitalize" data-testid="text-account-type">{selectedDriver.accountType}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Account Number</p>
+                      <p className="font-medium font-mono" data-testid="text-account-number">{maskAccountNumber(selectedDriver.accountNumber)}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Branch Code</p>
+                      <p className="font-medium" data-testid="text-branch-code">{selectedDriver.branchCode}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 pt-4 border-t flex items-start gap-2">
+                    <CreditCard className="h-4 w-4 text-muted-foreground mt-0.5" />
+                    <p className="text-sm text-muted-foreground">
+                      Use this information for driver payouts. Verify all details are correct before processing payments.
+                    </p>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
