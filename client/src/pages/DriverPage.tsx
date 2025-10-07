@@ -135,13 +135,19 @@ export default function DriverPage() {
 
   const updateBankingMutation = useMutation({
     mutationFn: () => updateDriverBanking(driver!.id, bankingForm),
-    onSuccess: () => {
+    onSuccess: (updatedDriver) => {
+      // Update localStorage with new driver data
+      localStorage.setItem("driver", JSON.stringify(updatedDriver));
+      
       toast({
         title: "Banking Details Updated",
         description: "Your banking information has been saved successfully.",
       });
       setShowBankingModal(false);
       queryClient.invalidateQueries({ queryKey: ['/api/drivers'] });
+      
+      // Refresh page to update driver context
+      window.location.reload();
     },
     onError: () => {
       toast({

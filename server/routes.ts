@@ -276,7 +276,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/drivers/:id/banking", async (req, res) => {
     try {
       const { id } = req.params;
-      const { bankName, accountHolderName, accountNumber, accountType, branchCode } = req.body;
       
       // Verify user is authenticated and updating their own driver profile
       if (!req.session.user) {
@@ -292,14 +291,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (driver.userId !== req.session.user.id && req.session.user.role !== "admin") {
         return res.status(403).json({ error: "Unauthorized" });
       }
-      
-      const updatedDriver = await storage.updateDriver(id, {
-        bankName,
-        accountHolderName,
-        accountNumber,
-        accountType,
-        branchCode
+
+      // Validate banking details with Zod
+      const bankingSchema = z.object({
+        bankName: z.string().min(1, "Bank name is required"),
+        accountHolderName: z.string().min(1, "Account holder name is required"),
+        accountNumber: z.string().min(1, "Account number is required"),
+        accountType: z.enum(["savings", "cheque"]),
+        branchCode: z.string().min(1, "Branch code is required"),
       });
+
+      const validatedData = bankingSchema.parse(req.body);
+      
+      const updatedDriver = await storage.updateDriver(id, validatedData);
       
       if (!updatedDriver) {
         return res.status(404).json({ error: "Driver not found" });
@@ -307,6 +311,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedDriver);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
       res.status(500).json({ error: "Failed to update banking details" });
     }
   });
