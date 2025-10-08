@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { InstallButton } from "@/components/InstallButton";
 import { Link } from "wouter";
 import heroImg from "@assets/generated_images/Cape_Town_ride-hailing_hero_d7bb8604.png";
-import { Car, Shield, DollarSign, MapPin, Clock, Star, Menu } from "lucide-react";
+import { Car, Star, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function HomePage() {
@@ -95,78 +95,6 @@ export default function HomePage() {
                 Become a Driver
               </Button>
             </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="container mx-auto px-4 py-20">
-        <h2 className="text-3xl font-bold text-center mb-12">Why Choose ApexRide?</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <Card className="p-6 space-y-4">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Shield className="h-6 w-6 text-primary" />
-            </div>
-            <h3 className="text-xl font-semibold">Safe & Secure</h3>
-            <p className="text-muted-foreground">
-              All drivers are verified and background-checked for your safety
-            </p>
-          </Card>
-          <Card className="p-6 space-y-4">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <DollarSign className="h-6 w-6 text-primary" />
-            </div>
-            <h3 className="text-xl font-semibold">Transparent Pricing</h3>
-            <p className="text-muted-foreground">
-              Know your fare upfront with no hidden charges
-            </p>
-          </Card>
-          <Card className="p-6 space-y-4">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Clock className="h-6 w-6 text-primary" />
-            </div>
-            <h3 className="text-xl font-semibold">Available 24/7</h3>
-            <p className="text-muted-foreground">
-              Rides whenever you need them, day or night
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section className="bg-muted py-20">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-center mb-12">Our Service Areas</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            {[
-              { name: "Johannesburg", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d228765.39720255426!2d27.852382!3d-26.195246!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1e950c68f0406a51%3A0x238ac9d9b1d34041!2sJohannesburg%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-              { name: "Pretoria", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d115324.66685655!2d28.188084!3d-25.746111!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1e9560dfa5522d95%3A0x6f4fb58da6617b5e!2sPretoria%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-              { name: "Durban", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d109874.55643392982!2d30.959465!3d-29.858679!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1ef7a423ad5de2ef%3A0x3e0b2fdd4c7a4e5!2sDurban%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-              { name: "Cape Town", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d211094.61665265044!2d18.424055!3d-33.924869!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1dcc500f8826eed7%3A0x687fe1fc2828aa87!2sCape%20Town%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-              { name: "Port Elizabeth", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d106062.58987836!2d25.570425!3d-33.958252!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1e7ab00b4c5f8607%3A0xa93b35ed4f137a1f!2sGqeberha%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-              { name: "Bloemfontein", embed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d113982.54873344!2d26.208521!3d-29.121167!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1e8fc32f59d2cf35%3A0x3a7af1f1234e5e8!2sBloemfontein%2C%20South%20Africa!5e0!3m2!1sen!2s!4v1733414921234!5m2!1sen!2s" },
-            ].map((city) => (
-              <Card
-                key={city.name}
-                className="p-4 space-y-3 hover-elevate"
-                data-testid={`card-city-${city.name.toLowerCase().replace(/\s+/g, '-')}`}
-              >
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-primary" />
-                  <p className="font-semibold text-lg">{city.name}</p>
-                </div>
-                <div className="w-full h-48 rounded-md overflow-hidden">
-                  <iframe
-                    src={city.embed}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    title={`Map of ${city.name}`}
-                  />
-                </div>
-              </Card>
-            ))}
           </div>
         </div>
       </section>
