@@ -53,6 +53,8 @@ export const rides = pgTable("rides", {
   vehicleType: text("vehicle_type", { enum: ["ApexEconomy", "ApexGo", "ApexComfort", "ApexXL", "ApexPremium"] }).notNull(),
   status: text("status", { enum: ["requested", "accepted", "pickup", "enroute", "completed", "cancelled"] }).notNull().default("requested"),
   serviceType: text("service_type", { enum: ["standard", "parcel"] }).notNull().default("standard"),
+  recipientName: text("recipient_name"),
+  recipientPhone: text("recipient_phone"),
   safetyPin: text("safety_pin"),
   parcelPin: text("parcel_pin"),
   pinStatus: text("pin_status", { enum: ["pending", "verified", "parcel_verified", "failed"] }).default("pending"),
