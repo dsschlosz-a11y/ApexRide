@@ -1,10 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { InstallButton } from "@/components/InstallButton";
 import { Link } from "wouter";
 import heroImg from "@assets/generated_images/Cape_Town_ride-hailing_hero_d7bb8604.png";
-import { Car, Star, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function HomePage() {
@@ -98,49 +97,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      <section className="container mx-auto px-4 py-20">
-        <h2 className="text-3xl font-bold text-center mb-12">Choose Your Ride</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <Car className="h-8 w-8 text-primary" />
-              <h3 className="text-xl font-semibold">ApexGo</h3>
-            </div>
-            <p className="text-muted-foreground">
-              Affordable everyday rides for 1-4 passengers
-            </p>
-            <p className="text-2xl font-bold">From R45</p>
-          </Card>
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <Car className="h-8 w-8 text-primary" />
-              <h3 className="text-xl font-semibold">ApexXL</h3>
-            </div>
-            <p className="text-muted-foreground">
-              Extra space for groups up to 6 passengers
-            </p>
-            <p className="text-2xl font-bold">From R65</p>
-          </Card>
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <Star className="h-8 w-8 text-primary" />
-              <h3 className="text-xl font-semibold">ApexComfort</h3>
-            </div>
-            <p className="text-muted-foreground">
-              Premium vehicles for a luxury experience
-            </p>
-            <p className="text-2xl font-bold">From R85</p>
-          </Card>
-        </div>
-      </section>
-
-      <footer className="border-t py-8">
-        <div className="container mx-auto px-4 text-center text-muted-foreground">
-          <p>&copy; 2025 ApexRide. All rights reserved.</p>
-          <p className="mt-2">Serving major cities across South Africa</p>
-        </div>
-      </footer>
     </div>
   );
 }
