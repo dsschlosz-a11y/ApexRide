@@ -12,6 +12,8 @@ export async function createRide(data: {
   distance: string;
   paymentMethod: "cash" | "card";
   serviceType?: "standard" | "parcel";
+  recipientName?: string;
+  recipientPhone?: string;
 }): Promise<Ride> {
   const response = await fetch("/api/rides", {
     method: "POST",

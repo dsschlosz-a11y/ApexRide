@@ -476,6 +476,22 @@ export default function DriverPage() {
                   </div>
 
                   <div className="space-y-3 pt-3 border-t">
+                    {pendingRideRequest.recipientName && (
+                      <div className="flex items-start gap-2 p-3 bg-primary/10 rounded-lg">
+                        <User className="h-5 w-5 mt-0.5 text-primary" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">Ride for Someone Else</p>
+                          <p className="text-sm text-muted-foreground">
+                            {pendingRideRequest.recipientName}
+                          </p>
+                          {pendingRideRequest.recipientPhone && (
+                            <p className="text-sm text-muted-foreground">
+                              {pendingRideRequest.recipientPhone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex items-start gap-2">
                       <MapPin className="h-5 w-5 mt-0.5 text-primary" />
                       <div>
@@ -557,6 +573,22 @@ export default function DriverPage() {
                   </div>
 
                   <div className="pt-3 border-t space-y-3">
+                    {currentRide.recipientName && (
+                      <div className="flex items-start gap-2 p-3 bg-primary/10 rounded-lg">
+                        <User className="h-5 w-5 mt-0.5 text-primary" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">Passenger</p>
+                          <p className="text-sm text-muted-foreground">
+                            {currentRide.recipientName}
+                          </p>
+                          {currentRide.recipientPhone && (
+                            <p className="text-sm text-muted-foreground">
+                              {currentRide.recipientPhone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex items-start gap-2">
                       <MapPin className="h-5 w-5 mt-0.5 text-primary" />
                       <div className="flex-1">
