@@ -5,6 +5,7 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 
 ## Key Features
 - **Rider App**: Request rides with real-time tracking and transparent pricing
+- **Book for Others**: Riders can request rides for friends or family members with recipient name and phone
 - **Driver App**: Accept ride requests, manage earnings, and track trips
 - **Admin Panel**: Oversee driver management, monitor active rides, and view analytics
 - **Real-time Updates**: WebSocket-based communication for live ride matching and status updates
@@ -177,6 +178,8 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Book Rides for Others**: Riders can now book rides for friends or family members. When booking, riders can select "For someone else" and provide recipient name and phone number. The driver sees this recipient information prominently displayed in a highlighted card during both the ride request and active trip phases.
+- **Driver Profile Bug Fix**: Fixed driver signup flow to properly store driver profile in auth context and localStorage after application submission. Drivers no longer get stuck in "Driver Profile Required" loop after signup and admin approval.
 - **Driver Banking for Payouts**: Added comprehensive banking information collection during driver signup (Step 4) including bank name, account holder, account type, account number, and branch code. Admin panel displays banking details in a modal with UI-level masked account numbers (showing first 2 and last 3 digits). **Security Note**: For production use, implement server-side masking to prevent full account numbers from being transmitted in API responses.
 - **Safety PIN Verification System**: Implemented 4-digit PIN verification to match riders and drivers before starting trips. When a driver accepts a ride, a safety PIN is generated and sent to the rider. The driver must enter this PIN (provided by the rider) to verify identity before starting the trip.
 - **Parcel Delivery Service**: Added parcel delivery option as a service type. Riders can select "Parcel Delivery" when booking. For parcel rides, an additional parcel PIN is generated and given to the rider, who provides it to the driver upon successful delivery to confirm the parcel was received.
