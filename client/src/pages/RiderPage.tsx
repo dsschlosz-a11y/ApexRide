@@ -31,8 +31,11 @@ export default function RiderPage() {
   const [selectedRideType, setSelectedRideType] = useState<"ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium">("ApexGo");
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<"cash" | "card">("cash");
   const [selectedServiceType, setSelectedServiceType] = useState<"standard" | "parcel">("standard");
+  const [bookingFor, setBookingFor] = useState<"self" | "other">("self");
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
   const [currentRide, setCurrentRide] = useState<Ride | null>(null);
   const [assignedDriver, setAssignedDriver] = useState<Driver | null>(null);
   const [assignedDriverUser, setAssignedDriverUser] = useState<User | null>(null);
@@ -116,13 +119,17 @@ export default function RiderPage() {
         distance: "12.5",
         paymentMethod: selectedPaymentMethod,
         serviceType: selectedServiceType,
+        recipientName: bookingFor === "other" ? recipientName : undefined,
+        recipientPhone: bookingFor === "other" ? recipientPhone : undefined,
       });
       
       setCurrentRide(ride);
       setRideStatus("waiting");
       toast({
         title: "Ride Requested",
-        description: "Finding a driver nearby...",
+        description: bookingFor === "other" 
+          ? `Finding a driver for ${recipientName}...` 
+          : "Finding a driver nearby...",
       });
     } catch (error) {
       toast({
@@ -239,6 +246,53 @@ export default function RiderPage() {
                 <div>
                   <h2 className="text-xl font-semibold mb-4">Book a Ride</h2>
                   <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Who is this ride for?</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant={bookingFor === "self" ? "default" : "outline"}
+                          onClick={() => setBookingFor("self")}
+                          className="w-full"
+                          data-testid="button-booking-self"
+                        >
+                          For Me
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={bookingFor === "other" ? "default" : "outline"}
+                          onClick={() => setBookingFor("other")}
+                          className="w-full"
+                          data-testid="button-booking-other"
+                        >
+                          For Someone Else
+                        </Button>
+                      </div>
+                    </div>
+
+                    {bookingFor === "other" && (
+                      <div className="space-y-3 p-4 bg-muted rounded-lg">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Recipient Name</label>
+                          <Input
+                            placeholder="Enter recipient's name"
+                            value={recipientName}
+                            onChange={(e) => setRecipientName(e.target.value)}
+                            data-testid="input-recipient-name"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Recipient Phone</label>
+                          <Input
+                            placeholder="Enter recipient's phone number"
+                            value={recipientPhone}
+                            onChange={(e) => setRecipientPhone(e.target.value)}
+                            data-testid="input-recipient-phone"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     <div>
                       <label className="text-sm font-medium mb-2 block">Service Type</label>
                       <div className="grid grid-cols-2 gap-2">
