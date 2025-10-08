@@ -8,6 +8,7 @@ interface AuthContextType {
   register: (data: any) => Promise<User>;
   logout: () => void;
   isAuthenticated: boolean;
+  setDriverProfile: (driver: Driver) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,6 +72,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem("driver");
   };
 
+  const setDriverProfile = (driverProfile: Driver) => {
+    setDriver(driverProfile);
+    localStorage.setItem("driver", JSON.stringify(driverProfile));
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -80,6 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         isAuthenticated: !!user,
+        setDriverProfile,
       }}
     >
       {children}

@@ -20,7 +20,7 @@ type Step = 1 | 2 | 3 | 4;
 
 export default function DriverSignupPage() {
   const [, setLocation] = useLocation();
-  const { register } = useAuth();
+  const { register, setDriverProfile } = useAuth();
   const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState<Step>(1);
@@ -100,7 +100,7 @@ export default function DriverSignupPage() {
         role: "driver",
       });
 
-      await apiRequest("POST", "/api/drivers", {
+      const response = await apiRequest("POST", "/api/drivers", {
         userId: user.id,
         ...vehicleData,
         ...documents,
@@ -108,6 +108,9 @@ export default function DriverSignupPage() {
         status: "pending",
         isOnline: false,
       });
+
+      const driver = await response.json();
+      setDriverProfile(driver);
 
       toast({
         title: "Application submitted successfully",
