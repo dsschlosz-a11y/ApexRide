@@ -5,6 +5,7 @@ import { RideTypeCard } from "@/components/RideTypeCard";
 import { DriverCard } from "@/components/DriverCard";
 import { RideStatusTimeline } from "@/components/RideStatusTimeline";
 import { PaymentMethodSelector } from "@/components/PaymentMethodSelector";
+import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -34,6 +35,8 @@ export default function RiderPage() {
   const [bookingFor, setBookingFor] = useState<"self" | "other">("self");
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [dropoffCoords, setDropoffCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [currentRide, setCurrentRide] = useState<Ride | null>(null);
@@ -103,20 +106,22 @@ export default function RiderPage() {
   const isPeak = isPeakPeriod();
 
   const handleRequestRide = async () => {
-    if (!user) return;
+    if (!user || !pickupCoords || !dropoffCoords) return;
+    
+    const distance = calculateDistance(pickupCoords.lat, pickupCoords.lng, dropoffCoords.lat, dropoffCoords.lng);
     
     setIsCreatingRide(true);
     try {
       const ride = await createRide({
         riderId: user.id,
         pickupLocation: pickup,
-        pickupLat: "-33.9249",
-        pickupLng: "18.4241",
+        pickupLat: pickupCoords.lat.toString(),
+        pickupLng: pickupCoords.lng.toString(),
         dropoffLocation: dropoff,
-        dropoffLat: "-33.9356",
-        dropoffLng: "18.8602",
+        dropoffLat: dropoffCoords.lat.toString(),
+        dropoffLng: dropoffCoords.lng.toString(),
         vehicleType: selectedRideType,
-        distance: "12.5",
+        distance: distance.toString(),
         paymentMethod: selectedPaymentMethod,
         serviceType: selectedServiceType,
         recipientName: bookingFor === "other" ? recipientName : undefined,
@@ -140,6 +145,18 @@ export default function RiderPage() {
     } finally {
       setIsCreatingRide(false);
     }
+  };
+
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
   };
 
   const handleCompleteRide = async () => {
@@ -232,8 +249,8 @@ export default function RiderPage() {
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <div className="flex-1 relative">
           <LiveMap
-            pickupLocation={pickup ? { lat: -33.9249, lng: 18.4241 } : undefined}
-            dropoffLocation={dropoff ? { lat: -33.9356, lng: 18.8602 } : undefined}
+            pickupLocation={pickupCoords || undefined}
+            dropoffLocation={dropoffCoords || undefined}
             driverLocation={rideStatus === "active" && driverLocation ? driverLocation : undefined}
             className="h-full"
           />
@@ -317,24 +334,28 @@ export default function RiderPage() {
                       </div>
                     </div>
 
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-3 h-5 w-5 text-primary" />
-                      <Input
-                        placeholder="Pickup location"
+                    <div>
+                      <AddressAutocomplete
                         value={pickup}
-                        onChange={(e) => setPickup(e.target.value)}
-                        className="pl-10"
-                        data-testid="input-pickup"
+                        onChange={setPickup}
+                        onPlaceSelect={(place) => {
+                          setPickup(place.address);
+                          setPickupCoords({ lat: place.lat, lng: place.lng });
+                        }}
+                        placeholder="Pickup location"
+                        testId="input-pickup"
                       />
                     </div>
-                    <div className="relative">
-                      <Navigation className="absolute left-3 top-3 h-5 w-5 text-destructive" />
-                      <Input
-                        placeholder="Dropoff location"
+                    <div>
+                      <AddressAutocomplete
                         value={dropoff}
-                        onChange={(e) => setDropoff(e.target.value)}
-                        className="pl-10"
-                        data-testid="input-dropoff"
+                        onChange={setDropoff}
+                        onPlaceSelect={(place) => {
+                          setDropoff(place.address);
+                          setDropoffCoords({ lat: place.lat, lng: place.lng });
+                        }}
+                        placeholder="Dropoff location"
+                        testId="input-dropoff"
                       />
                     </div>
                   </div>
@@ -431,7 +452,7 @@ export default function RiderPage() {
                   className="w-full"
                   size="lg"
                   onClick={handleRequestRide}
-                  disabled={!pickup || !dropoff || isCreatingRide}
+                  disabled={!pickup || !dropoff || !pickupCoords || !dropoffCoords || isCreatingRide}
                   data-testid="button-request-ride"
                 >
                   {isCreatingRide ? "Requesting..." : `Request ${selectedRideType}`}
