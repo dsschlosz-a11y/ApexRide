@@ -80,7 +80,6 @@ export function AddressAutocomplete({
     if (!isLoaded || !inputRef.current || autocompleteRef.current) return;
 
     try {
-      console.log("Initializing autocomplete for input:", testId);
       autocompleteRef.current = new google.maps.places.Autocomplete(inputRef.current, {
         componentRestrictions: { country: "za" },
         fields: ["formatted_address", "geometry", "name"],
@@ -89,10 +88,8 @@ export function AddressAutocomplete({
 
       const listener = autocompleteRef.current.addListener("place_changed", () => {
         const place = autocompleteRef.current?.getPlace();
-        console.log("Place changed:", testId, place);
         
         if (!place?.geometry?.location) {
-          console.warn("No geometry in place:", testId, place);
           return;
         }
 
@@ -100,11 +97,8 @@ export function AddressAutocomplete({
         const lat = place.geometry.location.lat();
         const lng = place.geometry.location.lng();
 
-        console.log("Selected place:", testId, { address, lat, lng });
         onPlaceSelect({ address, lat, lng });
       });
-
-      console.log("Autocomplete initialized successfully:", testId);
 
       return () => {
         if (listener) {
@@ -112,9 +106,9 @@ export function AddressAutocomplete({
         }
       };
     } catch (error) {
-      console.error("Error initializing autocomplete:", testId, error);
+      console.error("Error initializing autocomplete:", error);
     }
-  }, [isLoaded, onPlaceSelect, testId]);
+  }, [isLoaded, onPlaceSelect]);
 
   return (
     <div className="relative">

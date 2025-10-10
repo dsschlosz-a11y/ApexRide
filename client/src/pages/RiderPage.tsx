@@ -106,23 +106,20 @@ export default function RiderPage() {
   const isPeak = isPeakPeriod();
 
   const handleRequestRide = async () => {
-    if (!user) return;
+    if (!user || !pickupCoords || !dropoffCoords) return;
     
-    const finalPickupCoords = pickupCoords || { lat: -26.2041, lng: 28.0473 };
-    const finalDropoffCoords = dropoffCoords || { lat: -26.1367, lng: 28.2411 };
-    
-    const distance = calculateDistance(finalPickupCoords.lat, finalPickupCoords.lng, finalDropoffCoords.lat, finalDropoffCoords.lng);
+    const distance = calculateDistance(pickupCoords.lat, pickupCoords.lng, dropoffCoords.lat, dropoffCoords.lng);
     
     setIsCreatingRide(true);
     try {
       const ride = await createRide({
         riderId: user.id,
         pickupLocation: pickup,
-        pickupLat: finalPickupCoords.lat.toString(),
-        pickupLng: finalPickupCoords.lng.toString(),
+        pickupLat: pickupCoords.lat.toString(),
+        pickupLng: pickupCoords.lng.toString(),
         dropoffLocation: dropoff,
-        dropoffLat: finalDropoffCoords.lat.toString(),
-        dropoffLng: finalDropoffCoords.lng.toString(),
+        dropoffLat: dropoffCoords.lat.toString(),
+        dropoffLng: dropoffCoords.lng.toString(),
         vehicleType: selectedRideType,
         distance: distance.toString(),
         paymentMethod: selectedPaymentMethod,
@@ -337,10 +334,13 @@ export default function RiderPage() {
                       </div>
                     </div>
 
-                    <div>
+                    <div className="space-y-1">
                       <AddressAutocomplete
                         value={pickup}
-                        onChange={setPickup}
+                        onChange={(value) => {
+                          setPickup(value);
+                          setPickupCoords(null);
+                        }}
                         onPlaceSelect={(place) => {
                           setPickup(place.address);
                           setPickupCoords({ lat: place.lat, lng: place.lng });
@@ -348,11 +348,19 @@ export default function RiderPage() {
                         placeholder="Pickup location"
                         testId="input-pickup"
                       />
+                      {pickup && !pickupCoords && (
+                        <p className="text-xs text-muted-foreground">
+                          Select a location from the dropdown
+                        </p>
+                      )}
                     </div>
-                    <div>
+                    <div className="space-y-1">
                       <AddressAutocomplete
                         value={dropoff}
-                        onChange={setDropoff}
+                        onChange={(value) => {
+                          setDropoff(value);
+                          setDropoffCoords(null);
+                        }}
                         onPlaceSelect={(place) => {
                           setDropoff(place.address);
                           setDropoffCoords({ lat: place.lat, lng: place.lng });
@@ -360,6 +368,11 @@ export default function RiderPage() {
                         placeholder="Dropoff location"
                         testId="input-dropoff"
                       />
+                      {dropoff && !dropoffCoords && (
+                        <p className="text-xs text-muted-foreground">
+                          Select a location from the dropdown
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -455,7 +468,7 @@ export default function RiderPage() {
                   className="w-full"
                   size="lg"
                   onClick={handleRequestRide}
-                  disabled={!pickup || !dropoff || isCreatingRide}
+                  disabled={!pickup || !dropoff || !pickupCoords || !dropoffCoords || isCreatingRide}
                   data-testid="button-request-ride"
                 >
                   {isCreatingRide ? "Requesting..." : `Request ${selectedRideType}`}
