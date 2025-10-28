@@ -478,44 +478,43 @@ export default function RiderPage() {
 
             {rideStatus === "waiting" && (
               <>
-                <div>
-                  <h2 className="text-xl font-semibold mb-4">Finding Driver...</h2>
-                  <Card className="p-6">
-                    <div className="flex flex-col items-center text-center space-y-4">
-                      <div className="animate-pulse">
-                        <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center">
-                          <MapPin className="h-8 w-8 text-primary" />
-                        </div>
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-semibold mb-2">Finding Driver...</h2>
+                    <p className="text-sm text-muted-foreground">
+                      We'll notify you when a driver accepts
+                    </p>
+                  </div>
+
+                  <LiveMap
+                    pickupLocation={pickupCoords || undefined}
+                    dropoffLocation={dropoffCoords || undefined}
+                    className="h-[300px] rounded-lg"
+                  />
+
+                  <Card className="p-4">
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Pickup</span>
+                        <span className="font-medium text-right max-w-[200px] truncate">{pickup}</span>
                       </div>
-                      <div>
-                        <p className="font-semibold">Looking for nearby drivers</p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          We'll notify you when a driver accepts
-                        </p>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Dropoff</span>
+                        <span className="font-medium text-right max-w-[200px] truncate">{dropoff}</span>
                       </div>
-                      <div className="pt-4 border-t w-full space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Base Fare</span>
+                        <span className="font-medium">R{currentRide?.baseFare}</span>
+                      </div>
+                      {currentRide?.peakSurcharge && parseFloat(currentRide.peakSurcharge) > 0 && (
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Pickup</span>
-                          <span className="font-medium">{pickup}</span>
+                          <span className="text-muted-foreground">Peak Surcharge</span>
+                          <span className="font-medium text-orange-600">+R{parseFloat(currentRide.peakSurcharge).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Dropoff</span>
-                          <span className="font-medium">{dropoff}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Base Fare</span>
-                          <span className="font-medium">R{currentRide?.baseFare}</span>
-                        </div>
-                        {currentRide?.peakSurcharge && parseFloat(currentRide.peakSurcharge) > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Peak Surcharge</span>
-                            <span className="font-medium text-orange-600">+R{parseFloat(currentRide.peakSurcharge).toFixed(2)}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between font-bold pt-1 border-t">
-                          <span>Total Fare</span>
-                          <span>R{currentRide?.fare}</span>
-                        </div>
+                      )}
+                      <div className="flex justify-between font-bold pt-1 border-t">
+                        <span>Total Fare</span>
+                        <span>R{currentRide?.fare}</span>
                       </div>
                     </div>
                   </Card>
@@ -525,17 +524,26 @@ export default function RiderPage() {
 
             {rideStatus === "active" && assignedDriver && assignedDriverUser && (
               <>
-                <div>
-                  <h2 className="text-xl font-semibold mb-4">Your Ride</h2>
-                  <Card className="p-4 mb-4">
-                    <div className="flex items-center gap-2 text-lg font-semibold mb-2">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span data-testid="text-eta">Arriving in 3 minutes</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Driver is on the way to your pickup location
-                    </p>
-                  </Card>
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-semibold mb-2">Your Ride</h2>
+                    <Card className="p-4">
+                      <div className="flex items-center gap-2 text-lg font-semibold mb-2">
+                        <Clock className="h-5 w-5 text-primary" />
+                        <span data-testid="text-eta">Arriving in 3 minutes</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Driver is on the way to your pickup location
+                      </p>
+                    </Card>
+                  </div>
+
+                  <LiveMap
+                    pickupLocation={pickupCoords || undefined}
+                    dropoffLocation={dropoffCoords || undefined}
+                    driverLocation={driverLocation || undefined}
+                    className="h-[350px] rounded-lg"
+                  />
                 </div>
 
                 <DriverCard
