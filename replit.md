@@ -15,6 +15,7 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 - **Dedicated Signup Flows**: Separate signup processes for riders and drivers with comprehensive onboarding
 - **Safety PIN Verification**: 4-digit PIN system to verify rider-driver match before starting trips
 - **Parcel Delivery Service**: Dedicated parcel delivery option with PIN-based confirmation
+- **Emergency SOS Button**: One-tap emergency contact button (021 480 7700) accessible from hamburger menu on all pages
 
 ## Tech Stack
 - **Frontend**: React, TypeScript, Tailwind CSS, Shadcn UI
@@ -178,6 +179,7 @@ ApexRide offers 5 vehicle classes to suit different rider needs:
 - Existing users can use the general login page (`/login`) which works for all roles
 
 ## Recent Changes
+- **Emergency SOS Button**: Added prominent emergency contact button (021 480 7700) in hamburger menus across HomePage, RiderPage, and DriverPage. Uses tel: link for one-tap calling with red destructive styling for high visibility. Includes logout and other utility functions in the menu.
 - **Driver Tracking with Live Maps**: Replaced the "Finding Driver..." splash screen with a live Google Map showing pickup and dropoff locations immediately when a ride is booked. When a driver accepts, the map displays real-time driver location tracking via WebSocket updates, providing an Uber/Bolt-like experience. Maps automatically fit bounds to show all markers.
 - **Address Autocomplete**: Implemented Google Places Autocomplete for pickup and dropoff location inputs in the rider app. Users type to search for South African locations, select from suggestions, and coordinates are automatically extracted. Includes validation to ensure addresses are selected from autocomplete (not manually typed) to guarantee accurate coordinates. Helper text guides users to select from dropdown when needed.
 - **Book Rides for Others**: Riders can now book rides for friends or family members. When booking, riders can select "For someone else" and provide recipient name and phone number. The driver sees this recipient information prominently displayed in a highlighted card during both the ride request and active trip phases.
