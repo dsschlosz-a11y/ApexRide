@@ -9,11 +9,12 @@ import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { MapPin, Navigation, Clock, TrendingUp } from "lucide-react";
+import { MapPin, Navigation, Clock, TrendingUp, Menu, Phone } from "lucide-react";
 import sedanImg from "@assets/generated_images/Sedan_car_illustration_8cba038c.png";
 import suvImg from "@assets/generated_images/SUV_car_illustration_c791132b.png";
 import luxuryImg from "@assets/generated_images/Luxury_car_illustration_7dc10314.png";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { createRide, updateRide } from "@/lib/api";
@@ -238,11 +239,50 @@ export default function RiderPage() {
     <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center justify-between p-4 border-b">
         <h1 className="text-2xl font-semibold">ApexRide</h1>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground hidden md:block">
             {isConnected ? "Connected" : "Connecting..."}
           </span>
           <ThemeToggle />
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" data-testid="button-rider-menu">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-64">
+              <div className="flex flex-col gap-4 mt-8">
+                <Button 
+                  variant="destructive" 
+                  className="w-full gap-2" 
+                  data-testid="button-sos-rider"
+                  asChild
+                >
+                  <a href="tel:0214807700">
+                    <Phone className="h-4 w-4" />
+                    SOS: 021 480 7700
+                  </a>
+                </Button>
+                
+                <div className="border-t pt-4 space-y-4">
+                  <div className="text-sm text-muted-foreground">
+                    Status: {isConnected ? "Connected" : "Connecting..."}
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={() => {
+                      localStorage.removeItem("auth");
+                      setLocation("/");
+                    }}
+                    data-testid="button-logout-rider"
+                  >
+                    Logout
+                  </Button>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </header>
 

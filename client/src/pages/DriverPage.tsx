@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useWebSocket } from "@/lib/useWebSocket";
@@ -35,6 +36,7 @@ import {
   Package,
   CreditCard,
   Building2,
+  Menu,
 } from "lucide-react";
 
 type DriverStatus = "offline" | "online" | "ride-request" | "active-ride";
@@ -353,7 +355,54 @@ export default function DriverPage() {
     <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center justify-between p-4 border-b">
         <h1 className="text-2xl font-semibold">ApexRide Driver</h1>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" data-testid="button-driver-menu">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-64">
+              <div className="flex flex-col gap-4 mt-8">
+                <Button 
+                  variant="destructive" 
+                  className="w-full gap-2" 
+                  data-testid="button-sos-driver"
+                  asChild
+                >
+                  <a href="tel:0214807700">
+                    <Phone className="h-4 w-4" />
+                    SOS: 021 480 7700
+                  </a>
+                </Button>
+                
+                <div className="border-t pt-4 space-y-4">
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={() => setShowBankingModal(true)}
+                    data-testid="button-banking-info"
+                  >
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Banking Info
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={() => {
+                      localStorage.removeItem("auth");
+                      setLocation("/");
+                    }}
+                    data-testid="button-logout-driver"
+                  >
+                    Logout
+                  </Button>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </header>
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">

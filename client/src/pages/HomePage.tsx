@@ -3,7 +3,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { InstallButton } from "@/components/InstallButton";
 import { Link } from "wouter";
 import heroImg from "@assets/generated_images/Cape_Town_ride-hailing_hero_d7bb8604.png";
-import { Menu } from "lucide-react";
+import { Menu, Phone } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function HomePage() {
@@ -42,19 +42,33 @@ export default function HomePage() {
               </SheetTrigger>
               <SheetContent side="right" className="w-64">
                 <div className="flex flex-col gap-4 mt-8">
-                  <Link href="/rider">
-                    <Button variant="outline" className="w-full" data-testid="link-rider-mobile">
-                      Rider App
-                    </Button>
-                  </Link>
-                  <Link href="/driver">
-                    <Button variant="outline" className="w-full" data-testid="link-driver-mobile">
-                      Driver App
-                    </Button>
-                  </Link>
-                  <Link href="/admin">
-                    <Button className="w-full" data-testid="link-admin-mobile">Admin Panel</Button>
-                  </Link>
+                  <Button 
+                    variant="destructive" 
+                    className="w-full gap-2" 
+                    data-testid="button-sos"
+                    asChild
+                  >
+                    <a href="tel:0214807700">
+                      <Phone className="h-4 w-4" />
+                      SOS: 021 480 7700
+                    </a>
+                  </Button>
+                  
+                  <div className="border-t pt-4 space-y-4">
+                    <Link href="/rider">
+                      <Button variant="outline" className="w-full" data-testid="link-rider-mobile">
+                        Rider App
+                      </Button>
+                    </Link>
+                    <Link href="/driver">
+                      <Button variant="outline" className="w-full" data-testid="link-driver-mobile">
+                        Driver App
+                      </Button>
+                    </Link>
+                    <Link href="/admin">
+                      <Button className="w-full" data-testid="link-admin-mobile">Admin Panel</Button>
+                    </Link>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
