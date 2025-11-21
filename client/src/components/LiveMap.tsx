@@ -107,7 +107,10 @@ export function LiveMap({
                 Live Map View
               </p>
               <p className="text-sm text-muted-foreground max-w-md">
-                Add VITE_GOOGLE_MAPS_API_KEY to your environment to enable interactive maps
+                Google Maps API key not configured. Add VITE_GOOGLE_MAPS_API_KEY to your .env file and restart the server.
+              </p>
+              <p className="text-xs text-muted-foreground max-w-md">
+                See README.md for setup instructions
               </p>
               <div className="text-sm text-muted-foreground space-y-1 pt-4">
                 {pickupLocation && (

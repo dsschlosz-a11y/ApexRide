@@ -20,8 +20,46 @@ ApexRide is an E-Hailing (ride-hailing) Progressive Web App for South Africa. Th
 ## Tech Stack
 - **Frontend**: React, TypeScript, Tailwind CSS, Shadcn UI
 - **Backend**: Express.js, WebSocket (ws)
+- **Maps**: Google Maps JavaScript API, Places API
 - **Storage**: In-memory storage (MemStorage)
 - **Real-time**: WebSocket for live updates
+
+## Setup for GitHub/Local Development
+
+If you've downloaded this project from GitHub or are running it locally (not on Replit), you need to configure your own Google Maps API key:
+
+### 1. Get a Google Maps API Key
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select an existing one
+3. Navigate to **APIs & Services** > **Library**
+4. Enable these APIs:
+   - **Maps JavaScript API**
+   - **Places API**
+5. Go to **APIs & Services** > **Credentials**
+6. Click **Create Credentials** > **API Key**
+7. Copy your API key
+
+### 2. Configure Environment Variables
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Edit `.env` and replace the placeholder with your actual API key:
+   ```env
+   VITE_GOOGLE_MAPS_API_KEY=AIzaSy...your_actual_key_here
+   ```
+3. **Important**: Restart the dev server after editing `.env`
+
+### 3. Install and Run
+```bash
+npm install
+npm run dev
+```
+
+**Notes**: 
+- On Replit, the Google Maps API key is managed as a secret and automatically configured
+- Without a valid API key, maps will not load and address autocomplete will be disabled
+- Check browser console (F12) for specific error messages if maps aren't working
 
 ## User Roles
 1. **Rider**: Books rides, tracks drivers, views ride history

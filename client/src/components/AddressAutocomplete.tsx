@@ -67,7 +67,7 @@ export function AddressAutocomplete({
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     
     if (!apiKey) {
-      console.error("Google Maps API key not found");
+      console.error("Google Maps API key not found. Add VITE_GOOGLE_MAPS_API_KEY to your .env file and restart the dev server. See README.md for setup instructions.");
       return;
     }
 

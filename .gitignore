@@ -4,3 +4,9 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Environment variables (keep .env.example for reference)
+.env
+.env.local
+.env.production.local
+.env.development.local
