@@ -13,6 +13,8 @@ interface PeachPaymentResponse {
     description: string;
   };
   id: string;
+  amount: string;
+  currency: string;
   registrationId?: string;
   card?: {
     bin: string;

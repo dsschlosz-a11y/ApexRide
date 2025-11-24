@@ -254,20 +254,32 @@ Peach Payments provides test credentials and test cards:
 
 **Note**: Card details never touch your server - handled entirely by Peach's secure system.
 
+## Storage and Database
+
+ApexRide uses **PostgreSQL for data persistence** when DATABASE_URL is available (automatically set on Replit). Payment cards, transactions, and all application data are stored securely in the database.
+
+The application automatically uses:
+- **PostgreSQL (DbStorage)** when DATABASE_URL environment variable is set
+- **In-memory storage (MemStorage)** as fallback for local development without database
+
+**Payment data security:**
+- Payment card tokens stored with encryption at rest (PostgreSQL)
+- No sensitive PCI data stored (only Peach payment keys)
+- Transaction history persisted for auditing
+
 ## Production Deployment
 
 For production use, you should:
 
-1. **Migrate to PostgreSQL**: Replace in-memory storage with persistent database
-   - **CRITICAL for payments**: Payment cards and transactions must persist
-   - Use the provided storage interface (already compatible with PostgreSQL)
-2. **Implement password hashing**: Use bcrypt for user passwords
-3. **Change admin credentials**: Update default admin email/password
-4. **Set secure SESSION_SECRET**: Use a strong random string
+1. **Implement password hashing**: Use bcrypt for user passwords
+2. **Change admin credentials**: Update default admin email/password (env vars)
+3. **Set secure SESSION_SECRET**: Use a strong random string
+4. **Configure Peach Payments**: Get production credentials from Peach
 5. **Switch to LIVE Peach credentials**: Update PEACH_TEST_MODE=false
 6. **Restrict Google Maps API**: Add HTTP referrer restrictions
 7. **Enable HTTPS**: Configure SSL/TLS certificates (required for payments)
 8. **Mask sensitive data**: Implement server-side masking for banking info
+9. **Monitor database**: Set up backups and monitoring for PostgreSQL
 
 ## License
 

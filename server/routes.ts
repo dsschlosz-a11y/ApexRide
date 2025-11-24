@@ -10,7 +10,9 @@ import {
   checkoutSchema,
   verifyPaymentSchema,
   chargeCardSchema,
-  updateRideSchema
+  updateRideSchema,
+  acceptRideSchema,
+  verifyPinSchema
 } from "@shared/schema";
 import { z } from "zod";
 import "./types";
@@ -456,10 +458,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/rides/:id/accept", async (req, res) => {
     try {
       const { id } = req.params;
-      const { driverId } = req.body;
       
+      // SECURITY: Validate request to prevent tampering
+      const validatedData = acceptRideSchema.parse(req.body);
+      
+      // SECURITY: Update only specific fields - pricing is locked in createRide
       const ride = await storage.updateRide(id, {
-        driverId,
+        driverId: validatedData.driverId,
         status: "accepted"
       });
       
@@ -480,7 +485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get driver details
-      const driver = await storage.getDriver(driverId);
+      const driver = await storage.getDriver(validatedData.driverId);
       const driverUser = driver ? await storage.getUser(driver.userId) : null;
 
       // Notify rider with safety PIN
@@ -494,7 +499,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Notify driver (without PINs - driver will enter safety PIN)
-      sendToDriver(driverUser?.id || driverId, {
+      sendToDriver(driverUser?.id || validatedData.driverId, {
         type: 'ride_assignment',
         ride: updatedRide
       });
@@ -502,7 +507,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Notify other drivers that ride is taken
       const onlineDrivers = await storage.getOnlineDrivers();
       onlineDrivers.forEach((d) => {
-        if (d.id !== driverId) {
+        if (d.id !== validatedData.driverId) {
           sendToDriver(d.userId, {
             type: 'ride_taken',
             rideId: id
@@ -517,6 +522,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(updatedRide);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid request",
+          details: error.errors 
+        });
+      }
       res.status(500).json({ error: "Failed to accept ride" });
     }
   });
@@ -524,13 +535,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/rides/:id/verify-safety-pin", async (req, res) => {
     try {
       const { id } = req.params;
-      const { pin } = req.body;
+      
+      // SECURITY: Validate PIN format
+      const validatedData = verifyPinSchema.parse(req.body);
 
-      if (!pin) {
-        return res.status(400).json({ error: "PIN is required" });
-      }
-
-      const result = await storage.verifySafetyPin(id, pin);
+      const result = await storage.verifySafetyPin(id, validatedData.pin);
 
       if (result.success && result.ride) {
         // Notify rider that PIN was verified
@@ -557,6 +566,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ success: false, error: "Invalid PIN" });
       }
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid PIN format",
+          message: "PIN must be exactly 4 digits",
+          details: error.errors 
+        });
+      }
       res.status(500).json({ error: "Failed to verify safety PIN" });
     }
   });
@@ -564,13 +580,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/rides/:id/verify-parcel-pin", async (req, res) => {
     try {
       const { id } = req.params;
-      const { pin } = req.body;
+      
+      // SECURITY: Validate PIN format
+      const validatedData = verifyPinSchema.parse(req.body);
 
-      if (!pin) {
-        return res.status(400).json({ error: "PIN is required" });
-      }
-
-      const result = await storage.verifyParcelPin(id, pin);
+      const result = await storage.verifyParcelPin(id, validatedData.pin);
 
       if (result.success && result.ride) {
         // Notify rider that parcel was delivered
@@ -597,6 +611,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ success: false, error: "Invalid PIN" });
       }
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid PIN format",
+          message: "PIN must be exactly 4 digits",
+          details: error.errors 
+        });
+      }
       res.status(500).json({ error: "Failed to verify parcel PIN" });
     }
   });

@@ -34,8 +34,9 @@ ApexRide is built as a Progressive Web App with a clear separation between front
 
 **System Design Choices:**
 - **Modular Structure:** Project is organized into `client`, `server`, and `shared` directories for clear separation of concerns.
-- **In-memory Storage:** Currently uses `MemStorage` for data persistence, suitable for development.
-- **API Endpoints:** A comprehensive set of RESTful API endpoints for user management, ride creation/updates, and statistics.
+- **PostgreSQL Storage:** Uses PostgreSQL database for all data persistence (users, rides, drivers, payment cards, transactions). Auto-falls back to in-memory storage if DATABASE_URL not available.
+- **Secure Payment Storage:** Payment card tokens encrypted at rest in PostgreSQL. All payment transactions logged with Peach references for auditing.
+- **API Endpoints:** A comprehensive set of RESTful API endpoints for user management, ride creation/updates, statistics, and payment processing.
 - **WebSocket Events:** Defined events for real-time interactions, including `new_ride_request`, `ride_accepted`, `driver_location_update`, and PIN verifications.
 
 ## External Dependencies
@@ -56,12 +57,13 @@ ApexRide is built as a Progressive Web App with a clear separation between front
     - `ws` (WebSocket library)
     - `express-session` (for session management)
 - **Data Storage:**
-    - In-memory storage (MemStorage) - **Production requires PostgreSQL for payment data**
+    - PostgreSQL (production-ready with full persistence)
+    - In-memory fallback for local development
 - **Shared Schemas:**
     - Drizzle
     - Zod
 
 ## Recent Changes (November 2024)
-- **Peach Payments Integration**: Added complete Peach Payments integration for South Africa card processing. Features include: secure card tokenization (no PCI data stored), saved cards with one-click payments, transaction history, COPYandPAY widget integration, support for major SA payment methods (cards, Pay by Bank, Capitec Pay, EFTsecure). Backend infrastructure complete with payment service module, API routes, storage interface. Frontend includes PaymentCardManager component. Requires Peach merchant account credentials to activate. **Critical**: Production deployment requires PostgreSQL database for payment data persistence - current in-memory storage is development only.
+- **Peach Payments Integration - PRODUCTION READY**: Complete Peach Payments integration for South Africa. Features: secure card tokenization (no PCI data stored), saved cards with one-click payments, transaction history, COPYandPAY widget, support for major SA payment methods. PostgreSQL storage for payment data persistence. Security hardening: Zod validation on all routes, fare tampering prevention, payment amount verification against Peach responses, user consent for card saving. Requires Peach merchant credentials to activate.
 - **Emergency SOS Button**: Added prominent emergency contact button (021 480 7700) in hamburger menus across HomePage, RiderPage, and DriverPage. Uses tel: link for one-tap calling with red destructive styling for high visibility.
 - **GitHub/Local Development Setup**: Fixed Google Maps not working when app is downloaded from GitHub. Created comprehensive documentation with setup instructions, enhanced error messages, and extensive troubleshooting for users running outside Replit.

@@ -165,6 +165,16 @@ export const updateRideSchema = z.object({
   currentLng: z.string().optional(),
 }).strict(); // Reject any extra fields to prevent fare/pricing manipulation
 
+// Accept ride schema - validates driver accepting a ride
+export const acceptRideSchema = z.object({
+  driverId: z.string().uuid(),
+}).strict();
+
+// PIN verification schemas
+export const verifyPinSchema = z.object({
+  pin: z.string().length(4).regex(/^\d{4}$/, "PIN must be 4 digits"),
+}).strict();
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertDriver = z.infer<typeof insertDriverSchema>;

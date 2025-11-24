@@ -3,9 +3,17 @@ import {
   type Driver, type InsertDriver, 
   type Ride, type InsertRide,
   type PaymentCard, type InsertPaymentCard,
-  type PaymentTransaction, type InsertPaymentTransaction
+  type PaymentTransaction, type InsertPaymentTransaction,
+  users,
+  drivers,
+  rides,
+  paymentCards,
+  paymentTransactions
 } from "@shared/schema";
 import { randomUUID, randomInt, createHash } from "crypto";
+import { drizzle } from "drizzle-orm/neon-http";
+import { neon } from "@neondatabase/serverless";
+import { eq, and, or } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -442,4 +450,401 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// PostgreSQL Storage Implementation
+export class DbStorage implements IStorage {
+  private db;
+
+  constructor() {
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL environment variable is required for DbStorage");
+    }
+    const sql = neon(process.env.DATABASE_URL!);
+    this.db = drizzle(sql);
+    this.initializeDefaultAdmin();
+  }
+
+  private async initializeDefaultAdmin() {
+    const adminEmail = process.env.ADMIN_EMAIL || "admin@apexride.co.za";
+    const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
+    
+    const existing = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
+    
+    if (existing.length === 0) {
+      await this.db.insert(users).values({
+        name: "ApexRide Admin",
+        username: "admin",
+        email: adminEmail,
+        password: adminPassword,
+        phone: "+27123456789",
+        role: "admin",
+      });
+    }
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.username, username))
+      .limit(1);
+    return result[0];
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await this.db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return result[0];
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await this.db.select().from(users);
+  }
+
+  // Driver methods
+  async getDriver(id: string): Promise<Driver | undefined> {
+    const result = await this.db
+      .select()
+      .from(drivers)
+      .where(eq(drivers.id, id))
+      .limit(1);
+    return result[0];
+  }
+
+  async getDriverByUserId(userId: string): Promise<Driver | undefined> {
+    const result = await this.db
+      .select()
+      .from(drivers)
+      .where(eq(drivers.userId, userId))
+      .limit(1);
+    return result[0];
+  }
+
+  async createDriver(insertDriver: InsertDriver): Promise<Driver> {
+    const result = await this.db
+      .insert(drivers)
+      .values(insertDriver)
+      .returning();
+    return result[0];
+  }
+
+  async updateDriver(id: string, updates: Partial<Driver>): Promise<Driver | undefined> {
+    const result = await this.db
+      .update(drivers)
+      .set(updates)
+      .where(eq(drivers.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async getAllDrivers(): Promise<Driver[]> {
+    return await this.db.select().from(drivers);
+  }
+
+  async getOnlineDrivers(): Promise<Driver[]> {
+    return await this.db
+      .select()
+      .from(drivers)
+      .where(and(eq(drivers.isOnline, true), eq(drivers.status, "active")));
+  }
+
+  // Ride methods
+  async getRide(id: string): Promise<Ride | undefined> {
+    const result = await this.db
+      .select()
+      .from(rides)
+      .where(eq(rides.id, id))
+      .limit(1);
+    return result[0];
+  }
+
+  async createRide(insertRide: InsertRide, vehicleType: "ApexEconomy" | "ApexGo" | "ApexComfort" | "ApexXL" | "ApexPremium"): Promise<Ride> {
+    const pricing = this.calculatePricing(insertRide.distance, vehicleType);
+    
+    const result = await this.db
+      .insert(rides)
+      .values({
+        ...insertRide,
+        vehicleType,
+        baseFare: pricing.baseFare,
+        peakSurcharge: pricing.peakSurcharge,
+        fare: pricing.totalFare,
+        driverEarnings: pricing.driverEarnings,
+        platformFee: pricing.platformFee,
+      })
+      .returning();
+    return result[0];
+  }
+
+  private calculatePricing(distance: string, vehicleType: string) {
+    const dist = parseFloat(distance);
+    const rates: Record<string, number> = {
+      ApexEconomy: 8.5,
+      ApexGo: 10.0,
+      ApexComfort: 12.5,
+      ApexXL: 15.0,
+      ApexPremium: 20.0,
+    };
+    
+    const ratePerKm = rates[vehicleType] || rates.ApexGo;
+    const baseFare = dist * ratePerKm;
+    const peakSurcharge = this.isPeakHour() ? baseFare * 0.25 : 0;
+    const totalFare = baseFare + peakSurcharge;
+    const driverEarnings = totalFare * 0.75;
+    const platformFee = totalFare * 0.25;
+    
+    return {
+      baseFare: baseFare.toFixed(2),
+      peakSurcharge: peakSurcharge.toFixed(2),
+      totalFare: totalFare.toFixed(2),
+      driverEarnings: driverEarnings.toFixed(2),
+      platformFee: platformFee.toFixed(2),
+    };
+  }
+
+  private isPeakHour(): boolean {
+    const now = new Date();
+    const hour = now.getHours();
+    const day = now.getDay();
+    return (
+      (day >= 1 && day <= 5 && ((hour >= 7 && hour < 9) || (hour >= 17 && hour < 19))) ||
+      (day === 6 && hour >= 10 && hour < 14)
+    );
+  }
+
+  async updateRide(id: string, updates: Partial<Ride>): Promise<Ride | undefined> {
+    const result = await this.db
+      .update(rides)
+      .set(updates)
+      .where(eq(rides.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async getRidesByRider(riderId: string): Promise<Ride[]> {
+    return await this.db
+      .select()
+      .from(rides)
+      .where(eq(rides.riderId, riderId));
+  }
+
+  async getRidesByDriver(driverId: string): Promise<Ride[]> {
+    return await this.db
+      .select()
+      .from(rides)
+      .where(eq(rides.driverId, driverId));
+  }
+
+  async getActiveRides(): Promise<Ride[]> {
+    return await this.db
+      .select()
+      .from(rides)
+      .where(
+        or(
+          eq(rides.status, "requested"),
+          eq(rides.status, "accepted"),
+          eq(rides.status, "pickup"),
+          eq(rides.status, "enroute")
+        )
+      );
+  }
+
+  async getAllRides(): Promise<Ride[]> {
+    return await this.db.select().from(rides);
+  }
+
+  // PIN methods
+  async generateSafetyPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined> {
+    const ride = await this.getRide(rideId);
+    if (!ride) return undefined;
+    
+    const plainPin = randomInt(1000, 9999).toString().padStart(4, "0");
+    const hashedPin = createHash("sha256").update(plainPin).digest("hex");
+    
+    const updated = await this.db
+      .update(rides)
+      .set({ safetyPin: hashedPin, pinStatus: "pending" })
+      .where(eq(rides.id, rideId))
+      .returning();
+    
+    return { plainPin, ride: updated[0] };
+  }
+
+  async generateParcelPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined> {
+    const ride = await this.getRide(rideId);
+    if (!ride) return undefined;
+    
+    const plainPin = randomInt(1000, 9999).toString().padStart(4, "0");
+    const hashedPin = createHash("sha256").update(plainPin).digest("hex");
+    
+    const updated = await this.db
+      .update(rides)
+      .set({ parcelPin: hashedPin })
+      .where(eq(rides.id, rideId))
+      .returning();
+    
+    return { plainPin, ride: updated[0] };
+  }
+
+  async verifySafetyPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }> {
+    const ride = await this.getRide(rideId);
+    if (!ride || !ride.safetyPin) return { success: false };
+    
+    const hashedInput = createHash("sha256").update(plainPin).digest("hex");
+    if (hashedInput === ride.safetyPin) {
+      const updated = await this.db
+        .update(rides)
+        .set({ pinStatus: "verified" })
+        .where(eq(rides.id, rideId))
+        .returning();
+      return { success: true, ride: updated[0] };
+    }
+    
+    const updated = await this.db
+      .update(rides)
+      .set({ pinStatus: "failed" })
+      .where(eq(rides.id, rideId))
+      .returning();
+    return { success: false, ride: updated[0] };
+  }
+
+  async verifyParcelPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }> {
+    const ride = await this.getRide(rideId);
+    if (!ride || !ride.parcelPin) return { success: false };
+    
+    const hashedInput = createHash("sha256").update(plainPin).digest("hex");
+    if (hashedInput === ride.parcelPin) {
+      const updated = await this.db
+        .update(rides)
+        .set({ pinStatus: "parcel_verified" })
+        .where(eq(rides.id, rideId))
+        .returning();
+      return { success: true, ride: updated[0] };
+    }
+    
+    const updated = await this.db
+      .update(rides)
+      .set({ pinStatus: "failed" })
+      .where(eq(rides.id, rideId))
+      .returning();
+    return { success: false, ride: updated[0] };
+  }
+
+  // Payment Card methods
+  async getPaymentCard(id: string): Promise<PaymentCard | undefined> {
+    const result = await this.db
+      .select()
+      .from(paymentCards)
+      .where(eq(paymentCards.id, id))
+      .limit(1);
+    return result[0];
+  }
+
+  async getPaymentCardsByUser(userId: string): Promise<PaymentCard[]> {
+    return await this.db
+      .select()
+      .from(paymentCards)
+      .where(eq(paymentCards.userId, userId));
+  }
+
+  async createPaymentCard(card: InsertPaymentCard): Promise<PaymentCard> {
+    const result = await this.db
+      .insert(paymentCards)
+      .values(card)
+      .returning();
+    return result[0];
+  }
+
+  async deletePaymentCard(id: string): Promise<boolean> {
+    const result = await this.db
+      .delete(paymentCards)
+      .where(eq(paymentCards.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
+  async setDefaultCard(userId: string, cardId: string): Promise<boolean> {
+    await this.db
+      .update(paymentCards)
+      .set({ isDefault: false })
+      .where(eq(paymentCards.userId, userId));
+    
+    const result = await this.db
+      .update(paymentCards)
+      .set({ isDefault: true })
+      .where(and(eq(paymentCards.id, cardId), eq(paymentCards.userId, userId)))
+      .returning();
+    
+    return result.length > 0;
+  }
+
+  // Payment Transaction methods
+  async getPaymentTransaction(id: string): Promise<PaymentTransaction | undefined> {
+    const result = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, id))
+      .limit(1);
+    return result[0];
+  }
+
+  async createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
+    const result = await this.db
+      .insert(paymentTransactions)
+      .values(transaction)
+      .returning();
+    return result[0];
+  }
+
+  async updatePaymentTransaction(id: string, updates: Partial<PaymentTransaction>): Promise<PaymentTransaction | undefined> {
+    const result = await this.db
+      .update(paymentTransactions)
+      .set(updates)
+      .where(eq(paymentTransactions.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async getTransactionsByUser(userId: string): Promise<PaymentTransaction[]> {
+    return await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId));
+  }
+
+  async getTransactionByRide(rideId: string): Promise<PaymentTransaction | undefined> {
+    const result = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.rideId, rideId))
+      .limit(1);
+    return result[0];
+  }
+}
+
+// Use PostgreSQL storage if DATABASE_URL is available, otherwise fall back to in-memory
+export const storage = process.env.DATABASE_URL ? new DbStorage() : new MemStorage();
