@@ -199,17 +199,75 @@ If you see "Connecting..." status:
 - Check that port 5000 is not blocked by firewall
 - Ensure NODE_ENV is set correctly
 
+## Peach Payments Integration
+
+ApexRide includes Peach Payments integration for secure card payments in South Africa.
+
+### Getting Peach Payments Credentials
+
+1. **Contact Peach Payments**:
+   - Email: [email protected]
+   - Website: https://www.peachpayments.com/
+
+2. **Complete Merchant Application**:
+   - Bank approval takes 2-4 weeks
+   - You'll receive both TEST and LIVE credentials
+
+3. **Get Your Credentials**:
+   - Entity ID
+   - Access Token (Bearer token for API)
+
+### Configure Peach Payments
+
+Add these to your `.env` file:
+
+```env
+# Peach Payments Configuration
+PEACH_ENTITY_ID=your_entity_id_here
+PEACH_ACCESS_TOKEN=your_access_token_here
+PEACH_TEST_MODE=true  # Set to false for production
+```
+
+### Payment Features
+
+- **Secure Card Storage**: Uses tokenization (no sensitive card data stored)
+- **One-Click Payments**: Save cards for faster future bookings
+- **COPYandPAY Widget**: PCI-compliant payment form
+- **Support Methods**: Credit/debit cards, Pay by Bank, Capitec Pay, EFTsecure
+- **Real-time Verification**: Instant payment confirmation
+- **Transaction History**: View all payment transactions
+
+### Payment Flow
+
+1. **First Payment**: Rider enters card details via secure Peach widget
+2. **Card Tokenization**: Peach returns a payment key (token)
+3. **Card Storage**: Token saved for future use (optional)
+4. **Future Payments**: Charge saved cards with one click
+5. **Transaction Records**: All payments logged with Peach references
+
+### Testing
+
+Peach Payments provides test credentials and test cards:
+- Use TEST credentials to integrate and test
+- Switch to LIVE credentials for production
+- Test cards available in Peach documentation
+
+**Note**: Card details never touch your server - handled entirely by Peach's secure system.
+
 ## Production Deployment
 
 For production use, you should:
 
 1. **Migrate to PostgreSQL**: Replace in-memory storage with persistent database
+   - **CRITICAL for payments**: Payment cards and transactions must persist
+   - Use the provided storage interface (already compatible with PostgreSQL)
 2. **Implement password hashing**: Use bcrypt for user passwords
 3. **Change admin credentials**: Update default admin email/password
 4. **Set secure SESSION_SECRET**: Use a strong random string
-5. **Restrict Google Maps API**: Add HTTP referrer restrictions
-6. **Enable HTTPS**: Configure SSL/TLS certificates
-7. **Mask sensitive data**: Implement server-side masking for banking info
+5. **Switch to LIVE Peach credentials**: Update PEACH_TEST_MODE=false
+6. **Restrict Google Maps API**: Add HTTP referrer restrictions
+7. **Enable HTTPS**: Configure SSL/TLS certificates (required for payments)
+8. **Mask sensitive data**: Implement server-side masking for banking info
 
 ## License
 

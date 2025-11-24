@@ -2,9 +2,26 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertUserSchema, insertDriverSchema, insertRideSchema } from "@shared/schema";
+import { 
+  insertUserSchema, 
+  insertDriverSchema, 
+  insertRideSchema,
+  insertPaymentCardSchema,
+  checkoutSchema,
+  verifyPaymentSchema,
+  chargeCardSchema,
+  updateRideSchema
+} from "@shared/schema";
 import { z } from "zod";
 import "./types";
+
+// Middleware to check if user is authenticated
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.user || !req.session.userId) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  next();
+}
 
 // Middleware to check if user is authenticated and is an admin
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -388,9 +405,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/rides/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const updates = req.body;
+      
+      // SECURITY: Validate updates to prevent fare/pricing tampering
+      // The schema explicitly blocks fare, baseFare, peakSurcharge, etc.
+      const validatedUpdates = updateRideSchema.parse(req.body);
       
       // If status is completed, set completedAt
+      const updates: any = { ...validatedUpdates };
       if (updates.status === "completed") {
         updates.completedAt = new Date();
       }
@@ -421,6 +442,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(ride);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          error: "Invalid ride update", 
+          message: "Cannot modify pricing or restricted fields",
+          details: error.errors 
+        });
+      }
       res.status(500).json({ error: "Failed to update ride" });
     }
   });
@@ -612,6 +640,259 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  // Payment routes
+  const { peachPayments } = await import("./peach-payments.js");
+
+  // Get user's saved payment cards
+  app.get("/api/payment/cards", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const cards = await storage.getPaymentCardsByUser(userId);
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch payment cards" });
+    }
+  });
+
+  // Prepare a checkout session for adding a card or making a payment
+  app.post("/api/payment/checkout", requireAuth, async (req, res) => {
+    try {
+      const validatedData = checkoutSchema.parse(req.body);
+      const userId = req.session.userId!;
+      
+      // Get ride to determine payment amount
+      const ride = await storage.getRide(validatedData.rideId);
+      if (!ride) {
+        return res.status(404).json({ error: "Ride not found" });
+      }
+      
+      if (ride.riderId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const checkoutId = await peachPayments.prepareCheckout(
+        ride.fare, 
+        `ride-${validatedData.rideId}`
+      );
+      
+      // Return complete widget URL for frontend to load
+      const baseUrl = peachPayments.getCheckoutScriptUrl();
+      
+      res.json({ 
+        checkoutId,
+        widgetUrl: `${baseUrl}?checkoutId=${checkoutId}`,
+        amount: ride.fare
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request", details: error.errors });
+      }
+      console.error("Checkout preparation error:", error);
+      res.status(500).json({ error: "Failed to prepare checkout" });
+    }
+  });
+
+  // Verify and save payment after checkout completes
+  app.post("/api/payment/verify", requireAuth, async (req, res) => {
+    try {
+      const validatedData = verifyPaymentSchema.parse(req.body);
+      const userId = req.session.userId!;
+
+      // Get payment status from Peach
+      const paymentResult = await peachPayments.getPaymentStatus(validatedData.resourcePath);
+      
+      // Check if payment was successful
+      if (!peachPayments.isPaymentSuccessful(paymentResult.result.code)) {
+        return res.status(400).json({ 
+          error: "Payment failed",
+          message: paymentResult.result.description 
+        });
+      }
+
+      // SECURITY: Verify the ride belongs to this user
+      const ride = await storage.getRide(validatedData.rideId);
+      if (!ride || ride.riderId !== userId) {
+        return res.status(403).json({ error: "Ride not found or access denied" });
+      }
+
+      // SECURITY: Use the amount from Peach's response, not from our database
+      // This prevents tampering with the local fare amount
+      const paidAmount = parseFloat(paymentResult.amount);
+      const expectedAmount = parseFloat(ride.fare);
+      
+      // Allow small floating point differences (1 cent)
+      if (Math.abs(paidAmount - expectedAmount) > 0.01) {
+        console.error(`Payment amount mismatch: expected ${expectedAmount}, got ${paidAmount}`);
+        return res.status(400).json({ 
+          error: "Payment amount mismatch",
+          message: "The payment amount does not match the ride fare"
+        });
+      }
+
+      // Save card ONLY if user explicitly consented AND registration ID is available
+      if (validatedData.saveCard && paymentResult.registrationId && paymentResult.card) {
+        await storage.createPaymentCard({
+          userId,
+          peachPaymentKey: paymentResult.registrationId,
+          cardholderName: paymentResult.card.holder,
+          cardBrand: paymentResult.card.brand,
+          last4Digits: paymentResult.card.last4Digits,
+          expiryMonth: paymentResult.card.expiryMonth,
+          expiryYear: paymentResult.card.expiryYear,
+          isDefault: false,
+        });
+      }
+
+      // Create payment transaction record using Peach's confirmed amount
+      await storage.createPaymentTransaction({
+        rideId: validatedData.rideId,
+        userId,
+        amount: paidAmount.toString(),
+        currency: paymentResult.currency || "ZAR",
+        status: "completed",
+        peachTransactionId: paymentResult.id,
+        peachGatewayReference: paymentResult.id,
+        paymentMethod: "card",
+      });
+
+      // Update ride payment status
+      await storage.updateRide(validatedData.rideId, {
+        paymentStatus: "completed",
+      });
+
+      res.json({ 
+        success: true,
+        transactionId: paymentResult.id,
+        amount: paidAmount
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request", details: error.errors });
+      }
+      console.error("Payment verification error:", error);
+      res.status(500).json({ error: "Failed to verify payment" });
+    }
+  });
+
+  // Charge a saved card
+  app.post("/api/payment/charge", requireAuth, async (req, res) => {
+    try {
+      const validatedData = chargeCardSchema.parse(req.body);
+      const userId = req.session.userId!;
+
+      const card = await storage.getPaymentCard(validatedData.paymentCardId);
+      if (!card || card.userId !== userId) {
+        return res.status(403).json({ error: "Card not found or access denied" });
+      }
+
+      const ride = await storage.getRide(validatedData.rideId);
+      if (!ride || ride.riderId !== userId) {
+        return res.status(403).json({ error: "Ride not found or access denied" });
+      }
+
+      // Charge the registered card
+      const paymentResult = await peachPayments.chargeRegisteredCard(
+        card.peachPaymentKey,
+        ride.fare,
+        `ride-${validatedData.rideId}`
+      );
+
+      // Check if payment was successful
+      if (!peachPayments.isPaymentSuccessful(paymentResult.result.code)) {
+        return res.status(400).json({ 
+          error: "Payment failed",
+          message: paymentResult.result.description 
+        });
+      }
+
+      // SECURITY: Verify charged amount matches what Peach actually processed
+      const chargedAmount = parseFloat(paymentResult.amount);
+      const expectedAmount = parseFloat(ride.fare);
+      
+      if (Math.abs(chargedAmount - expectedAmount) > 0.01) {
+        console.error(`Charge amount mismatch: expected ${expectedAmount}, got ${chargedAmount}`);
+        return res.status(500).json({ error: "Payment amount mismatch" });
+      }
+
+      // Create payment transaction record using Peach's confirmed amount
+      await storage.createPaymentTransaction({
+        rideId: validatedData.rideId,
+        userId,
+        amount: chargedAmount.toString(),
+        currency: paymentResult.currency || "ZAR",
+        status: "completed",
+        peachTransactionId: paymentResult.id,
+        peachGatewayReference: paymentResult.id,
+        paymentMethod: "card",
+      });
+
+      // Update ride payment status
+      await storage.updateRide(validatedData.rideId, {
+        paymentStatus: "completed",
+        paymentCardId: validatedData.paymentCardId,
+      });
+
+      res.json({ 
+        success: true,
+        transactionId: paymentResult.id,
+        amount: chargedAmount
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request", details: error.errors });
+      }
+      console.error("Payment charge error:", error);
+      res.status(500).json({ error: "Failed to process payment" });
+    }
+  });
+
+  // Delete a payment card
+  app.delete("/api/payment/cards/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const card = await storage.getPaymentCard(id);
+      if (!card || card.userId !== userId) {
+        return res.status(403).json({ error: "Card not found or access denied" });
+      }
+
+      await storage.deletePaymentCard(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete card" });
+    }
+  });
+
+  // Set default payment card
+  app.post("/api/payment/cards/:id/default", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.session.userId!;
+
+      const card = await storage.getPaymentCard(id);
+      if (!card || card.userId !== userId) {
+        return res.status(403).json({ error: "Card not found or access denied" });
+      }
+
+      await storage.setDefaultCard(userId, id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to set default card" });
+    }
+  });
+
+  // Get payment transactions history
+  app.get("/api/payment/transactions", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const transactions = await storage.getTransactionsByUser(userId);
+      res.json(transactions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch transactions" });
     }
   });
 

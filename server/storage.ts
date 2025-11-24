@@ -1,4 +1,10 @@
-import { type User, type InsertUser, type Driver, type InsertDriver, type Ride, type InsertRide } from "@shared/schema";
+import { 
+  type User, type InsertUser, 
+  type Driver, type InsertDriver, 
+  type Ride, type InsertRide,
+  type PaymentCard, type InsertPaymentCard,
+  type PaymentTransaction, type InsertPaymentTransaction
+} from "@shared/schema";
 import { randomUUID, randomInt, createHash } from "crypto";
 
 export interface IStorage {
@@ -31,17 +37,35 @@ export interface IStorage {
   generateParcelPin(rideId: string): Promise<{ plainPin: string; ride: Ride } | undefined>;
   verifySafetyPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }>;
   verifyParcelPin(rideId: string, plainPin: string): Promise<{ success: boolean; ride?: Ride }>;
+
+  // Payment Card methods
+  getPaymentCard(id: string): Promise<PaymentCard | undefined>;
+  getPaymentCardsByUser(userId: string): Promise<PaymentCard[]>;
+  createPaymentCard(card: InsertPaymentCard): Promise<PaymentCard>;
+  deletePaymentCard(id: string): Promise<boolean>;
+  setDefaultCard(userId: string, cardId: string): Promise<boolean>;
+
+  // Payment Transaction methods
+  getPaymentTransaction(id: string): Promise<PaymentTransaction | undefined>;
+  createPaymentTransaction(transaction: InsertPaymentTransaction): Promise<PaymentTransaction>;
+  updatePaymentTransaction(id: string, updates: Partial<PaymentTransaction>): Promise<PaymentTransaction | undefined>;
+  getTransactionsByUser(userId: string): Promise<PaymentTransaction[]>;
+  getTransactionByRide(rideId: string): Promise<PaymentTransaction | undefined>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private drivers: Map<string, Driver>;
   private rides: Map<string, Ride>;
+  private paymentCards: Map<string, PaymentCard>;
+  private paymentTransactions: Map<string, PaymentTransaction>;
 
   constructor() {
     this.users = new Map();
     this.drivers = new Map();
     this.rides = new Map();
+    this.paymentCards = new Map();
+    this.paymentTransactions = new Map();
     
     this.initializeDefaultAdmin();
   }
@@ -190,6 +214,8 @@ export class MemStorage implements IStorage {
       vehicleType: insertRide.vehicleType,
       status: insertRide.status || "requested",
       serviceType: insertRide.serviceType || "standard",
+      recipientName: insertRide.recipientName || null,
+      recipientPhone: insertRide.recipientPhone || null,
       safetyPin: null,
       parcelPin: null,
       pinStatus: "pending",
@@ -200,6 +226,8 @@ export class MemStorage implements IStorage {
       platformFee: fareCalc.platformFee.toString(),
       distance: insertRide.distance,
       paymentMethod: insertRide.paymentMethod || "cash",
+      paymentCardId: insertRide.paymentCardId || null,
+      paymentStatus: "pending",
       createdAt: new Date(),
       completedAt: null,
     };
@@ -316,6 +344,101 @@ export class MemStorage implements IStorage {
     }
 
     return { success: false };
+  }
+
+  // Payment Card methods
+  async getPaymentCard(id: string): Promise<PaymentCard | undefined> {
+    return this.paymentCards.get(id);
+  }
+
+  async getPaymentCardsByUser(userId: string): Promise<PaymentCard[]> {
+    return Array.from(this.paymentCards.values()).filter(
+      (card) => card.userId === userId
+    );
+  }
+
+  async createPaymentCard(insertCard: InsertPaymentCard): Promise<PaymentCard> {
+    const id = randomUUID();
+    const card: PaymentCard = {
+      id,
+      userId: insertCard.userId,
+      peachPaymentKey: insertCard.peachPaymentKey,
+      cardholderName: insertCard.cardholderName,
+      cardBrand: insertCard.cardBrand,
+      last4Digits: insertCard.last4Digits,
+      expiryMonth: insertCard.expiryMonth,
+      expiryYear: insertCard.expiryYear,
+      isDefault: insertCard.isDefault || false,
+      createdAt: new Date(),
+    };
+    this.paymentCards.set(id, card);
+    return card;
+  }
+
+  async deletePaymentCard(id: string): Promise<boolean> {
+    return this.paymentCards.delete(id);
+  }
+
+  async setDefaultCard(userId: string, cardId: string): Promise<boolean> {
+    const cards = await this.getPaymentCardsByUser(userId);
+    
+    for (const card of cards) {
+      if (card.id === cardId) {
+        card.isDefault = true;
+        this.paymentCards.set(card.id, card);
+      } else if (card.isDefault) {
+        card.isDefault = false;
+        this.paymentCards.set(card.id, card);
+      }
+    }
+    
+    return true;
+  }
+
+  // Payment Transaction methods
+  async getPaymentTransaction(id: string): Promise<PaymentTransaction | undefined> {
+    return this.paymentTransactions.get(id);
+  }
+
+  async createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
+    const id = randomUUID();
+    const transaction: PaymentTransaction = {
+      id,
+      rideId: insertTransaction.rideId,
+      userId: insertTransaction.userId,
+      amount: insertTransaction.amount,
+      currency: insertTransaction.currency || "ZAR",
+      status: insertTransaction.status || "pending",
+      peachTransactionId: insertTransaction.peachTransactionId || null,
+      peachGatewayReference: insertTransaction.peachGatewayReference || null,
+      paymentMethod: insertTransaction.paymentMethod,
+      errorMessage: insertTransaction.errorMessage || null,
+      createdAt: new Date(),
+      completedAt: null,
+    };
+    this.paymentTransactions.set(id, transaction);
+    return transaction;
+  }
+
+  async updatePaymentTransaction(id: string, updates: Partial<PaymentTransaction>): Promise<PaymentTransaction | undefined> {
+    const transaction = this.paymentTransactions.get(id);
+    if (!transaction) return undefined;
+    
+    const updated = { ...transaction, ...updates };
+    this.paymentTransactions.set(id, updated);
+    return updated;
+  }
+
+  async getTransactionsByUser(userId: string): Promise<PaymentTransaction[]> {
+    return Array.from(this.paymentTransactions.values()).filter(
+      (transaction) => transaction.userId === userId
+    );
+  }
+
+  async getTransactionByRide(rideId: string): Promise<PaymentTransaction | undefined> {
+    return Array.from(this.paymentTransactions.values()).find(
+      (transaction) => transaction.rideId === rideId
+    );
   }
 }
 

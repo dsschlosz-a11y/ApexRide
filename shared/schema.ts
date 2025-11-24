@@ -65,6 +65,36 @@ export const rides = pgTable("rides", {
   platformFee: decimal("platform_fee", { precision: 10, scale: 2 }).notNull(),
   distance: decimal("distance", { precision: 6, scale: 2 }).notNull(),
   paymentMethod: text("payment_method", { enum: ["cash", "card"] }).notNull().default("cash"),
+  paymentCardId: varchar("payment_card_id"),
+  paymentStatus: text("payment_status", { enum: ["pending", "processing", "completed", "failed"] }).default("pending"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const paymentCards = pgTable("payment_cards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  peachPaymentKey: text("peach_payment_key").notNull(),
+  cardholderName: text("cardholder_name").notNull(),
+  cardBrand: text("card_brand").notNull(),
+  last4Digits: text("last4_digits").notNull(),
+  expiryMonth: text("expiry_month").notNull(),
+  expiryYear: text("expiry_year").notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  rideId: varchar("ride_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").notNull().default("ZAR"),
+  status: text("status", { enum: ["pending", "processing", "completed", "failed", "refunded"] }).notNull().default("pending"),
+  peachTransactionId: text("peach_transaction_id"),
+  peachGatewayReference: text("peach_gateway_reference"),
+  paymentMethod: text("payment_method").notNull(),
+  errorMessage: text("error_message"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
 });
@@ -93,7 +123,47 @@ export const insertRideSchema = createInsertSchema(rides).omit({
   safetyPin: true,
   parcelPin: true,
   pinStatus: true,
+  paymentStatus: true,
 });
+
+export const insertPaymentCardSchema = createInsertSchema(paymentCards).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPaymentTransactionSchema = createInsertSchema(paymentTransactions).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+// Payment operation schemas
+export const checkoutSchema = z.object({
+  rideId: z.string().uuid(),
+});
+
+export const verifyPaymentSchema = z.object({
+  rideId: z.string().uuid(),
+  checkoutId: z.string(),
+  resourcePath: z.string(),
+  saveCard: z.boolean().optional().default(false),
+});
+
+export const chargeCardSchema = z.object({
+  rideId: z.string().uuid(),
+  paymentCardId: z.string().uuid(),
+});
+
+// Ride update schema - explicitly prevents modifying pricing fields
+export const updateRideSchema = z.object({
+  status: z.enum(["requested", "accepted", "pickup", "enroute", "completed", "cancelled"]).optional(),
+  driverId: z.string().uuid().optional(),
+  pinStatus: z.enum(["pending", "verified", "parcel_verified", "failed"]).optional(),
+  paymentStatus: z.enum(["pending", "processing", "completed", "failed"]).optional(),
+  paymentCardId: z.string().uuid().optional(),
+  currentLat: z.string().optional(),
+  currentLng: z.string().optional(),
+}).strict(); // Reject any extra fields to prevent fare/pricing manipulation
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -101,3 +171,10 @@ export type InsertDriver = z.infer<typeof insertDriverSchema>;
 export type Driver = typeof drivers.$inferSelect;
 export type InsertRide = z.infer<typeof insertRideSchema>;
 export type Ride = typeof rides.$inferSelect;
+export type InsertPaymentCard = z.infer<typeof insertPaymentCardSchema>;
+export type PaymentCard = typeof paymentCards.$inferSelect;
+export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+export type CheckoutRequest = z.infer<typeof checkoutSchema>;
+export type VerifyPaymentRequest = z.infer<typeof verifyPaymentSchema>;
+export type ChargeCardRequest = z.infer<typeof chargeCardSchema>;

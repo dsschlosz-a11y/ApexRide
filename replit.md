@@ -42,6 +42,10 @@ ApexRide is built as a Progressive Web App with a clear separation between front
 - **Google Maps Platform:**
     - Google Maps JavaScript API (for interactive maps and real-time tracking)
     - Google Places API (for address autocompletion)
+- **Peach Payments:**
+    - Payment processing for South Africa
+    - COPYandPAY widget for PCI compliance
+    - Tokenization for secure card storage
 - **Frontend Libraries:**
     - React
     - TypeScript
@@ -52,7 +56,12 @@ ApexRide is built as a Progressive Web App with a clear separation between front
     - `ws` (WebSocket library)
     - `express-session` (for session management)
 - **Data Storage:**
-    - In-memory storage (MemStorage)
+    - In-memory storage (MemStorage) - **Production requires PostgreSQL for payment data**
 - **Shared Schemas:**
     - Drizzle
     - Zod
+
+## Recent Changes (November 2024)
+- **Peach Payments Integration**: Added complete Peach Payments integration for South Africa card processing. Features include: secure card tokenization (no PCI data stored), saved cards with one-click payments, transaction history, COPYandPAY widget integration, support for major SA payment methods (cards, Pay by Bank, Capitec Pay, EFTsecure). Backend infrastructure complete with payment service module, API routes, storage interface. Frontend includes PaymentCardManager component. Requires Peach merchant account credentials to activate. **Critical**: Production deployment requires PostgreSQL database for payment data persistence - current in-memory storage is development only.
+- **Emergency SOS Button**: Added prominent emergency contact button (021 480 7700) in hamburger menus across HomePage, RiderPage, and DriverPage. Uses tel: link for one-tap calling with red destructive styling for high visibility.
+- **GitHub/Local Development Setup**: Fixed Google Maps not working when app is downloaded from GitHub. Created comprehensive documentation with setup instructions, enhanced error messages, and extensive troubleshooting for users running outside Replit.
